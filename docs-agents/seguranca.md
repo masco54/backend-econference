@@ -1,6 +1,6 @@
 # Segurança
 
-Governança e limites de atuação estão em `RULES.md` (**ausente**). Este documento cobre apenas evidências técnicas do código.
+Governança e limites de atuação estão em `RULES.md`. Este documento cobre apenas evidências técnicas do código.
 
 ## Evidências
 

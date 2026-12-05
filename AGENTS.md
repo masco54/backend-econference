@@ -49,7 +49,7 @@ curl http://localhost:8080/api/v1/autenticacao/saude
 
 ## Fluxo recomendado
 
-1. **Analisar:** leia `RULES.md` (ausente hoje), depois este arquivo e o `docs-agents/` relevante.
+1. **Analisar:** leia `RULES.md`, depois este arquivo e o `docs-agents/` relevante.
 2. **Implementar:** mudanças pequenas e cirúrgicas, no módulo correto. A migration `V1` é o baseline consolidado (sem produção); após ambiente real, não a edite e crie nova versão.
 3. **Validar:** rode `mvn -B -q clean test-compile`. Para mudanças de runtime, gere o jar e suba a aplicação, consultando o health check.
 4. **Reportar:** liste arquivos alterados, comandos executados e o que não foi validado.
@@ -70,13 +70,12 @@ Carregue **somente** o documento relevante à tarefa atual. Nunca carregue todos
 
 ## Precedência
 
-1. **`RULES.md`** é a fonte de governança, segurança e limites de atuação. **Ausente**: não existe no repositório. Não invente regras; peça ao responsável para criá-lo.
+1. **`RULES.md`** é a fonte de governança, segurança e limites de atuação. Prevalece sobre este arquivo em caso de conflito.
 2. **`AGENTS.md`** é o roteador operacional e prevalece sobre os documentos técnicos quanto a fluxo e comandos.
 3. **`docs-agents/*.md`** detalham aspectos técnicos. Conflitos com `RULES.md` são resolvidos a favor de `RULES.md`.
 4. **`README.md`** é documentação de uso e pode estar desatualizada; prefira os comandos verificados acima.
 
 ## Pendências
 
-- Criar `RULES.md`.
 - Confirmar se `docs-agentes/` (vazia, sem acento e com nome diferente) deve ser removida, para evitar confusão com `docs-agents/`.
 - Confirmar a estratégia de testes de integração (`*IT`), que não tem plugin Failsafe configurado.
