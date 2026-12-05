@@ -8,6 +8,7 @@
   - `EventRequestMigrationIT` e `EventRequestMigrationPostgresIT`: **obsoletos**. Testam tabelas de evento já removidas. Não use como referência. Confirme antes de removê-los.
 - Teste unitário: `modulo-autenticacao/src/test/java/com/econference/autenticacao/adaptador/saida/email/ModelosEmailTest.java`.
 - Configuração de teste: `modulo-aplicacao/src/test/resources/application-test.yml` (H2 em memória, `ddl-auto: validate`, Flyway ativo).
+- Pendente: `EventRequestMigrationIT.java` e `EventRequestMigrationPostgresIT.java` são resquícios do módulo `mod-event` removido. Confirmar com o responsável antes de excluí-los.
 
 ## Comandos
 

@@ -50,7 +50,7 @@ curl http://localhost:8080/api/v1/autenticacao/saude
 ## Fluxo recomendado
 
 1. **Analisar:** leia `RULES.md` (ausente hoje), depois este arquivo e o `docs-agents/` relevante.
-2. **Implementar:** mudanças pequenas e cirúrgicas, no módulo correto. Não edite migrations Flyway já aplicadas (V1, V2); crie uma nova versão.
+2. **Implementar:** mudanças pequenas e cirúrgicas, no módulo correto. A migration `V1` é o baseline consolidado (sem produção); após ambiente real, não a edite e crie nova versão.
 3. **Validar:** rode `mvn -B -q clean test-compile`. Para mudanças de runtime, gere o jar e suba a aplicação, consultando o health check.
 4. **Reportar:** liste arquivos alterados, comandos executados e o que não foi validado.
 

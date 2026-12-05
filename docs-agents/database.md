@@ -6,14 +6,12 @@ Local: `modulo-aplicacao/src/main/resources/db/migration/`
 
 | Versão | Arquivo | Conteúdo |
 |--------|---------|----------|
-| V1 | `V1__create_initial_schema.sql` | Tabela `users` (já aplicada, **não editar**) |
-| V2 | `V2__refactor_auth_schema.sql` | Tabelas de autenticação (já aplicada, **não editar**) |
-| V3 | `V3__renomear_tabelas_colunas_pt.sql` | Renomeia tabelas e colunas para pt-BR (`ALTER TABLE ... RENAME`) |
+| V1 | `V1__criar_schema_inicial.sql` | Schema completo de autenticação em pt-BR (baseline consolidado) |
 
 Regras:
 
-- Nunca altere V1 ou V2. Mudar o conteúdo quebra o checksum do Flyway.
-- Para nova mudança de schema, crie `V4__...sql` com versão maior.
+- V1 é a única migration. Ainda não há produção, então ela pode ser reescrita; após qualquer ambiente real, não altere V1 (muda o checksum do Flyway).
+- Para nova mudança de schema após esse ponto, crie `V2__...sql` com versão maior.
 - Nome de tabela e coluna deve bater com `@Table`, `@Column`, `@JoinColumn` e `@CollectionTable` nas entidades.
 
 ## Perfis
