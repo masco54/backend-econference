@@ -25,10 +25,9 @@
     </properties>
 
     <modules>
-        <module>shared</module>
-        <module>mod-auth</module>
-        <module>mod-event</module>
-        <module>application</module>
+        <module>modulo-utilitario</module>
+        <module>modulo-autenticacao</module>
+        <module>modulo-aplicacao</module>
     </modules>
 
     <dependencyManagement>
@@ -44,37 +43,12 @@
             <!-- Internal modules -->
             <dependency>
                 <groupId>com.econference</groupId>
-                <artifactId>econference-shared</artifactId>
+                <artifactId>econference-modulo-utilitario</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.econference</groupId>
-                <artifactId>econference-mod-auth</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.econference</groupId>
-                <artifactId>econference-mod-event</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.econference</groupId>
-                <artifactId>econference-mod-submission</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.econference</groupId>
-                <artifactId>econference-mod-review</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.econference</groupId>
-                <artifactId>econference-mod-committee</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.econference</groupId>
-                <artifactId>econference-mod-registration</artifactId>
+                <artifactId>econference-modulo-autenticacao</artifactId>
                 <version>${project.version}</version>
             </dependency>
         </dependencies>
