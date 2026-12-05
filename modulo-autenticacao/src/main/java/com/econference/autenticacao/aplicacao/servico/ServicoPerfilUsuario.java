@@ -25,39 +25,39 @@ public class ServicoPerfilUsuario implements CasoUsoObterUsuarioPublico, CasoUso
 
     @Override
     @Transactional(readOnly = true)
-    public Usuario getPublicUser(UUID userId) {
-        return userRepositoryPort.findById(userId)
+    public Usuario obterUsuarioPublico(UUID usuarioId) {
+        return userRepositoryPort.findById(usuarioId)
                 .orElseThrow(() -> new EntityNotFoundException("Usuário não encontrado"));
     }
 
     @Override
     @Transactional
-    public Usuario updateProfile(UUID authenticatedUserId, UUID targetUserId, String firstName, String lastName, String phone) {
-        if (!authenticatedUserId.equals(targetUserId)) {
+    public Usuario atualizarPerfil(UUID usuarioAutenticadoId, UUID usuarioAlvoId, String primeiroNome, String sobrenome, String telefone) {
+        if (!usuarioAutenticadoId.equals(usuarioAlvoId)) {
             throw new AcessoNegadoExcecao("Você só pode atualizar o seu próprio perfil");
         }
 
-        Usuario user = userRepositoryPort.findById(targetUserId)
+        Usuario usuario = userRepositoryPort.findById(usuarioAlvoId)
                 .orElseThrow(() -> new EntityNotFoundException("Usuário não encontrado"));
 
-        if (firstName != null) {
-            user.setPrimeiroNome(firstName);
+        if (primeiroNome != null) {
+            usuario.setPrimeiroNome(primeiroNome);
         }
-        if (lastName != null) {
-            user.setSobrenome(lastName);
+        if (sobrenome != null) {
+            usuario.setSobrenome(sobrenome);
         }
-        if (phone != null) {
-            user.setTelefone(phone);
+        if (telefone != null) {
+            usuario.setTelefone(telefone);
         }
 
-        return userRepositoryPort.save(user);
+        return userRepositoryPort.save(usuario);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Set<PapelUsuario> getRoles(UUID userId) {
-        Usuario user = userRepositoryPort.findById(userId)
+    public Set<PapelUsuario> obterPapeis(UUID usuarioId) {
+        Usuario usuario = userRepositoryPort.findById(usuarioId)
                 .orElseThrow(() -> new EntityNotFoundException("Usuário não encontrado"));
-        return user.getPapeis();
+        return usuario.getPapeis();
     }
 }

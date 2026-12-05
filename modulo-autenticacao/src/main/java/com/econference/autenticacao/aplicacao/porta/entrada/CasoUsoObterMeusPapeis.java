@@ -7,5 +7,5 @@ import java.util.UUID;
 
 public interface CasoUsoObterMeusPapeis {
 
-    Set<PapelUsuario> getRoles(UUID userId);
+    Set<PapelUsuario> obterPapeis(UUID usuarioId);
 }

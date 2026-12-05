@@ -6,5 +6,5 @@ import java.util.UUID;
 
 public interface CasoUsoAtualizarPerfil {
 
-    Usuario updateProfile(UUID authenticatedUserId, UUID targetUserId, String firstName, String lastName, String phone);
+    Usuario atualizarPerfil(UUID usuarioAutenticadoId, UUID usuarioAlvoId, String primeiroNome, String sobrenome, String telefone);
 }

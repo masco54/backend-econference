@@ -31,33 +31,33 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class UsuarioControlador {
 
-    private final CasoUsoObterUsuarioPublico getPublicUserUseCase;
-    private final CasoUsoAtualizarPerfil updateProfileUseCase;
-    private final CasoUsoObterMeusPapeis getMyRolesUseCase;
+    private final CasoUsoObterUsuarioPublico casoUsoObterUsuarioPublico;
+    private final CasoUsoAtualizarPerfil casoUsoAtualizarPerfil;
+    private final CasoUsoObterMeusPapeis casoUsoObterMeusPapeis;
 
     @GetMapping("/eu/papeis")
-    public ResponseEntity<RespostaPapeis> getMyRoles(@AuthenticationPrincipal PrincipalUsuarioAutenticado principal) {
-        Set<PapelUsuario> roles = getMyRolesUseCase.getRoles(principal.getUserId());
-        Set<String> roleNames = roles.stream()
-                .map(role -> role.name().toLowerCase())
+    public ResponseEntity<RespostaPapeis> obterMeusPapeis(@AuthenticationPrincipal PrincipalUsuarioAutenticado principal) {
+        Set<PapelUsuario> papeis = casoUsoObterMeusPapeis.obterPapeis(principal.getUserId());
+        Set<String> nomesPapeis = papeis.stream()
+                .map(papel -> papel.name().toLowerCase())
                 .collect(Collectors.toSet());
-        return ResponseEntity.ok(new RespostaPapeis(roleNames));
+        return ResponseEntity.ok(new RespostaPapeis(nomesPapeis));
     }
 
     @GetMapping("/{userId}")
-    public ResponseEntity<RespostaUsuarioPublico> getUserById(@PathVariable UUID userId) {
-        Usuario user = getPublicUserUseCase.getPublicUser(userId);
-        return ResponseEntity.ok(MapeadorUsuario.toPublicUserResponse(user));
+    public ResponseEntity<RespostaUsuarioPublico> obterUsuarioPorId(@PathVariable UUID userId) {
+        Usuario usuario = casoUsoObterUsuarioPublico.obterUsuarioPublico(userId);
+        return ResponseEntity.ok(MapeadorUsuario.toPublicUserResponse(usuario));
     }
 
     @PatchMapping("/{userId}")
-    public ResponseEntity<RespostaUsuario> updateProfile(
+    public ResponseEntity<RespostaUsuario> atualizarPerfil(
             @AuthenticationPrincipal PrincipalUsuarioAutenticado principal,
             @PathVariable UUID userId,
-            @Valid @RequestBody RequisicaoAtualizarPerfil request) {
-        Usuario user = updateProfileUseCase.updateProfile(
+            @Valid @RequestBody RequisicaoAtualizarPerfil requisicao) {
+        Usuario usuario = casoUsoAtualizarPerfil.atualizarPerfil(
                 principal.getUserId(), userId,
-                request.firstName(), request.lastName(), request.phone());
-        return ResponseEntity.ok(MapeadorUsuario.toUserResponse(user));
+                requisicao.firstName(), requisicao.lastName(), requisicao.phone());
+        return ResponseEntity.ok(MapeadorUsuario.toUserResponse(usuario));
     }
 }
