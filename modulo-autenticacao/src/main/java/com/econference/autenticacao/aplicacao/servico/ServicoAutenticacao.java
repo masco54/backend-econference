@@ -33,7 +33,7 @@ public class ServicoAutenticacao implements CasoUsoLogin, CasoUsoLogout, CasoUso
 
     @Override
     @Transactional
-    public ResultadoLogin login(String email, String password) {
+    public ResultadoLogin entrar(String email, String senha) {
         Usuario user = userRepositoryPort.findByEmail(email)
                 .orElseThrow(() -> new AutenticacaoExcecao("Credenciais inválidas"));
 
@@ -41,7 +41,7 @@ public class ServicoAutenticacao implements CasoUsoLogin, CasoUsoLogout, CasoUso
             throw new EmailNaoVerificadoExcecao();
         }
 
-        if (!passwordEncoder.matches(password, user.getHashSenha())) {
+        if (!passwordEncoder.matches(senha, user.getHashSenha())) {
             throw new AutenticacaoExcecao("Credenciais inválidas");
         }
 
@@ -65,8 +65,8 @@ public class ServicoAutenticacao implements CasoUsoLogin, CasoUsoLogout, CasoUso
 
     @Override
     @Transactional
-    public void logout(String rawJwt) {
-        String tokenHash = FiltroAutenticacaoJwt.hashToken(rawJwt);
+    public void sair(String jwtBruto) {
+        String tokenHash = FiltroAutenticacaoJwt.hashToken(jwtBruto);
         userSessionRepositoryPort.findActiveByTokenHash(tokenHash)
                 .ifPresent(session -> {
                     session.setInvalidadoEm(java.time.Instant.now());
@@ -76,8 +76,8 @@ public class ServicoAutenticacao implements CasoUsoLogin, CasoUsoLogout, CasoUso
 
     @Override
     @Transactional(readOnly = true)
-    public Usuario getUser(UUID userId) {
-        return userRepositoryPort.findById(userId)
-                .orElseThrow(() -> new RecursoNaoEncontradoExcecao("Usuário", userId));
+    public Usuario obterUsuario(UUID usuarioId) {
+        return userRepositoryPort.findById(usuarioId)
+                .orElseThrow(() -> new RecursoNaoEncontradoExcecao("Usuário", usuarioId));
     }
 }

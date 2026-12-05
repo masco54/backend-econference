@@ -37,7 +37,7 @@ public class ServicoSenha implements CasoUsoEsqueciSenha, CasoUsoRedefinirSenha,
 
     @Override
     @Transactional
-    public void forgotPassword(String email) {
+    public void esqueciSenha(String email) {
         // Sempre retorna sucesso para evitar enumeração de contas
         userRepositoryPort.findByEmail(email).ifPresent(user -> {
             // Invalida tokens ativos existentes
@@ -61,7 +61,7 @@ public class ServicoSenha implements CasoUsoEsqueciSenha, CasoUsoRedefinirSenha,
 
     @Override
     @Transactional
-    public void resetPassword(String token, String newPassword) {
+    public void redefinirSenha(String token, String novaSenha) {
         TokenRedefinicaoSenha resetToken = tokenRepositoryPort.findByToken(token)
                 .orElseThrow(() -> new TokenInvalidoExcecao("Token de redefinição inválido"));
 
@@ -76,7 +76,7 @@ public class ServicoSenha implements CasoUsoEsqueciSenha, CasoUsoRedefinirSenha,
         tokenRepositoryPort.save(resetToken);
 
         Usuario user = resetToken.getUsuario();
-        user.setHashSenha(passwordEncoder.encode(newPassword));
+        user.setHashSenha(passwordEncoder.encode(novaSenha));
         userRepositoryPort.save(user);
 
         // Invalida todas as sessões ativas deste usuário
@@ -85,15 +85,15 @@ public class ServicoSenha implements CasoUsoEsqueciSenha, CasoUsoRedefinirSenha,
 
     @Override
     @Transactional
-    public void changePassword(UUID userId, String currentPassword, String newPassword) {
-        Usuario user = userRepositoryPort.findById(userId)
-                .orElseThrow(() -> new RecursoNaoEncontradoExcecao("Usuário", userId));
+    public void alterarSenha(UUID usuarioId, String senhaAtual, String novaSenha) {
+        Usuario user = userRepositoryPort.findById(usuarioId)
+                .orElseThrow(() -> new RecursoNaoEncontradoExcecao("Usuário", usuarioId));
 
-        if (!passwordEncoder.matches(currentPassword, user.getHashSenha())) {
+        if (!passwordEncoder.matches(senhaAtual, user.getHashSenha())) {
             throw new AutenticacaoExcecao("Senha atual incorreta");
         }
 
-        user.setHashSenha(passwordEncoder.encode(newPassword));
+        user.setHashSenha(passwordEncoder.encode(novaSenha));
         userRepositoryPort.save(user);
     }
 }

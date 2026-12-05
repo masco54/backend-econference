@@ -34,8 +34,8 @@ public class ServicoRegistro implements CasoUsoRegistrarUsuario {
 
     @Override
     @Transactional
-    public ResultadoRegistro register(String firstName, String lastName, String email, String password,
-                                      String phone, String invitationToken, String coOrganizerToken) {
+    public ResultadoRegistro registrar(String primeiroNome, String sobrenome, String email, String senha,
+                                      String telefone, String tokenConvite, String tokenCoorganizador) {
         if (userRepositoryPort.existsByEmail(email)) {
             throw new EmailJaExisteExcecao(email);
         }
@@ -46,19 +46,19 @@ public class ServicoRegistro implements CasoUsoRegistrarUsuario {
         boolean reviewerLinked = false;
         boolean coOrganizerLinked = false;
 
-        if (invitationToken != null && !invitationToken.isBlank()) {
-            reviewerLinked = invitationTokenPort.validateReviewerToken(invitationToken);
+        if (tokenConvite != null && !tokenConvite.isBlank()) {
+            reviewerLinked = invitationTokenPort.validateReviewerToken(tokenConvite);
         }
-        if (coOrganizerToken != null && !coOrganizerToken.isBlank()) {
-            coOrganizerLinked = invitationTokenPort.validateCoOrganizerToken(coOrganizerToken);
+        if (tokenCoorganizador != null && !tokenCoorganizador.isBlank()) {
+            coOrganizerLinked = invitationTokenPort.validateCoOrganizerToken(tokenCoorganizador);
         }
 
         Usuario user = Usuario.builder()
-                .primeiroNome(firstName)
-                .sobrenome(lastName)
+                .primeiroNome(primeiroNome)
+                .sobrenome(sobrenome)
                 .email(email)
-                .telefone(phone)
-                .hashSenha(passwordEncoder.encode(password))
+                .telefone(telefone)
+                .hashSenha(passwordEncoder.encode(senha))
                 .emailVerificado(false)
                 .papeis(roles)
                 .build();
@@ -73,7 +73,7 @@ public class ServicoRegistro implements CasoUsoRegistrarUsuario {
                 .build();
 
         emailVerificationTokenRepositoryPort.save(verificationToken);
-        emailSenderPort.sendVerificationEmail(email, firstName, token);
+        emailSenderPort.sendVerificationEmail(email, primeiroNome, token);
 
         return new ResultadoRegistro(user.getId(), reviewerLinked, coOrganizerLinked);
     }

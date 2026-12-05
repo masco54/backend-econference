@@ -6,5 +6,5 @@ import java.util.UUID;
 
 public interface CasoUsoObterUsuarioAtual {
 
-    Usuario getUser(UUID userId);
+    Usuario obterUsuario(UUID usuarioId);
 }

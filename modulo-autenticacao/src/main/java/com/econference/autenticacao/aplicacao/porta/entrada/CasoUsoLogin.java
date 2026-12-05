@@ -4,8 +4,8 @@ import com.econference.autenticacao.dominio.Usuario;
 
 public interface CasoUsoLogin {
 
-    ResultadoLogin login(String email, String password);
+    ResultadoLogin entrar(String email, String senha);
 
-    record ResultadoLogin(Usuario user, String rawJwt) {
+    record ResultadoLogin(Usuario usuario, String jwtBruto) {
     }
 }

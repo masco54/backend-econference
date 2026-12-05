@@ -4,9 +4,9 @@ import java.util.UUID;
 
 public interface CasoUsoRegistrarUsuario {
 
-    ResultadoRegistro register(String firstName, String lastName, String email, String password,
-                               String phone, String invitationToken, String coOrganizerToken);
+    ResultadoRegistro registrar(String primeiroNome, String sobrenome, String email, String senha,
+                                String telefone, String tokenConvite, String tokenCoorganizador);
 
-    record ResultadoRegistro(UUID userId, boolean reviewerLinked, boolean coOrganizerLinked) {
+    record ResultadoRegistro(UUID usuarioId, boolean revisorVinculado, boolean coorganizadorVinculado) {
     }
 }

@@ -29,7 +29,7 @@ public class ServicoVerificacaoEmail implements CasoUsoVerificarEmail, CasoUsoRe
 
     @Override
     @Transactional
-    public void verify(String token) {
+    public void verificar(String token) {
         TokenVerificacaoEmail verificationToken = tokenRepositoryPort.findByToken(token)
                 .orElseThrow(() -> new TokenInvalidoExcecao("Token de verificação inválido"));
 
@@ -50,7 +50,7 @@ public class ServicoVerificacaoEmail implements CasoUsoVerificarEmail, CasoUsoRe
 
     @Override
     @Transactional
-    public void resend(String email) {
+    public void reenviar(String email) {
         Usuario user = userRepositoryPort.findByEmail(email)
                 .orElseThrow(() -> new RecursoNaoEncontradoExcecao("Usuário", email));
 
