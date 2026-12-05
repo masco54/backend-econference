@@ -27,7 +27,6 @@
     <modules>
         <module>shared</module>
         <module>mod-auth</module>
-        <module>mod-event</module>
         <module>application</module>
     </modules>
 
@@ -50,11 +49,6 @@
             <dependency>
                 <groupId>com.econference</groupId>
                 <artifactId>econference-mod-auth</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.econference</groupId>
-                <artifactId>econference-mod-event</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

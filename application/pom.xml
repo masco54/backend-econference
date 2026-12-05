@@ -15,40 +15,10 @@
     <description>Application entry point - assembles all modules</description>
 
     <dependencies>
-        <!-- All modules -->
+        <!-- Modules in scope -->
         <dependency>
             <groupId>com.econference</groupId>
             <artifactId>econference-mod-auth</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.econference</groupId>
-            <artifactId>econference-mod-event</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.econference</groupId>
-            <artifactId>econference-mod-submission</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.econference</groupId>
-            <artifactId>econference-mod-review</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.econference</groupId>
-            <artifactId>econference-mod-committee</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.econference</groupId>
-            <artifactId>econference-mod-registration</artifactId>
-        </dependency>
-
-        <!-- Spring Modulith -->
-        <dependency>
-            <groupId>org.springframework.modulith</groupId>
-            <artifactId>spring-modulith-starter-core</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.modulith</groupId>
-            <artifactId>spring-modulith-starter-jpa</artifactId>
         </dependency>
 
         <!-- Runtime -->
@@ -88,11 +58,6 @@
         </dependency>
 
         <!-- Test -->
-        <dependency>
-            <groupId>org.springframework.modulith</groupId>
-            <artifactId>spring-modulith-starter-test</artifactId>
-            <scope>test</scope>
-        </dependency>
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-test</artifactId>

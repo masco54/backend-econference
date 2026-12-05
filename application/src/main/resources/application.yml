@@ -63,16 +63,11 @@ app:
     base-url: "http://localhost:4200"
   invitation:
     stub-mode: true
-  event-request:
-    tracking-code-prefix: "SOL"
-    activation-expiry-hours: 168
-    activation-path: "/organizer-activation"
     notifications-enabled: true
 
 logging:
   level:
     com.econference: DEBUG
-    org.springframework.modulith: INFO
 
 ---
 # PostgreSQL profile
