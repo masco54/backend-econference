@@ -1,0 +1,83 @@
+package com.econference.utilitario.excecao;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import jakarta.persistence.EntityNotFoundException;
+import java.util.HashMap;
+import java.util.Map;
+
+@RestControllerAdvice
+public class ManipuladorExcecoesGlobal {
+
+    private static final Logger log = LoggerFactory.getLogger(ManipuladorExcecoesGlobal.class);
+
+    @ExceptionHandler(RecursoNaoEncontradoExcecao.class)
+    public ResponseEntity<RespostaErro> handleNotFound(RecursoNaoEncontradoExcecao ex) {
+        log.warn("Recurso não encontrado: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new RespostaErro(ex.getMessage(), "NOT_FOUND"));
+    }
+
+    @ExceptionHandler(EntityNotFoundException.class)
+    public ResponseEntity<RespostaErro> handleEntityNotFound(EntityNotFoundException ex) {
+        log.warn("Entidade não encontrada: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new RespostaErro(ex.getMessage(), "NOT_FOUND"));
+    }
+
+    @ExceptionHandler(NegocioExcecao.class)
+    public ResponseEntity<RespostaErro> handleBusiness(NegocioExcecao ex) {
+        log.warn("Erro de negócio: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new RespostaErro(ex.getMessage(), "VALIDATION_ERROR"));
+    }
+
+    @ExceptionHandler(AutenticacaoExcecao.class)
+    public ResponseEntity<RespostaErro> handleAuth(AutenticacaoExcecao ex) {
+        log.warn("Erro de autenticação: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(new RespostaErro(ex.getMessage(), "UNAUTHORIZED"));
+    }
+
+    @ExceptionHandler(AcessoNegadoExcecao.class)
+    public ResponseEntity<RespostaErro> handleForbidden(AcessoNegadoExcecao ex) {
+        log.warn("Acesso negado: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(new RespostaErro(ex.getMessage(), "FORBIDDEN"));
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<RespostaErro> handleValidation(MethodArgumentNotValidException ex) {
+        Map<String, String> errors = new HashMap<>();
+        ex.getBindingResult().getFieldErrors().forEach(error ->
+                errors.put(error.getField(), error.getDefaultMessage()));
+        log.warn("Erro de validação: {}", errors);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new RespostaErro("Falha na validação", "VALIDATION_ERROR", errors));
+    }
+
+    /**
+     * Lida com Content-Type não suportado (ex: front-end enviando text/plain em vez de application/json).
+     */
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<RespostaErro> handleUnsupportedMediaType(HttpMediaTypeNotSupportedException ex) {
+        log.warn("Content-Type não suportado: {}. Tipos aceitos: {}", ex.getContentType(), ex.getSupportedMediaTypes());
+        String msg = "Content-Type '" + ex.getContentType() + "' não é suportado. Use 'application/json'.";
+        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+                .body(new RespostaErro(msg, "UNSUPPORTED_MEDIA_TYPE"));
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<RespostaErro> handleGeneric(Exception ex) {
+        log.error("Erro inesperado: {}", ex.getMessage(), ex);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(new RespostaErro("Erro interno do servidor", "INTERNAL_ERROR"));
+    }
+}

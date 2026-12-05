@@ -6,8 +6,8 @@ Monólito modular com Spring Boot 3.4 + Java 24.
 
 | Módulo | Descrição |
 |--------|-----------|
-| `shared` | Kernel compartilhado: entidade base, exceções, config |
-| `mod-auth` | Autenticação, JWT, usuários |
+| `modulo-utilitario` | Kernel compartilhado: entidade base, exceções, config |
+| `modulo-autenticacao` | Autenticação, JWT, usuários |
 | `application` | Ponto de entrada – monta os módulos |
 
 ## Rodar local (H2 em memória)
@@ -47,7 +47,7 @@ docker compose up -d
 
 ## Endpoints de health por módulo
 
-- `GET /api/v1/auth/health`
+- `GET /api/v1/autenticacao/saude`
 
 ## Módulo Auth — Fluxo de Autenticação
 
@@ -55,18 +55,18 @@ docker compose up -d
 
 | Método | Rota | Descrição | Auth |
 |--------|------|-----------|------|
-| POST | `/api/v1/auth/register` | Cadastro de usuário | Não |
-| POST | `/api/v1/auth/verify-email` | Verificação de email | Não |
-| POST | `/api/v1/auth/resend-verification` | Reenviar email de verificação | Não |
-| POST | `/api/v1/auth/login` | Login (retorna cookie `auth_token`) | Não |
-| POST | `/api/v1/auth/logout` | Logout (invalida sessão + limpa cookie) | Sim |
-| GET | `/api/v1/auth/me` | Dados do usuário autenticado | Sim |
-| POST | `/api/v1/auth/password/forgot` | Solicitar reset de senha | Não |
-| POST | `/api/v1/auth/password/reset` | Redefinir senha com token | Não |
-| POST | `/api/v1/auth/password/change` | Alterar senha (autenticado) | Sim |
-| GET | `/api/v1/users/{userId}` | Perfil público do usuário | Sim |
-| PATCH | `/api/v1/users/{userId}` | Atualizar próprio perfil | Sim |
-| GET | `/api/v1/users/me/roles` | Papéis do usuário autenticado | Sim |
+| POST | `/api/v1/autenticacao/registrar` | Cadastro de usuário | Não |
+| POST | `/api/v1/autenticacao/verificar-email` | Verificação de email | Não |
+| POST | `/api/v1/autenticacao/reenviar-verificacao` | Reenviar email de verificação | Não |
+| POST | `/api/v1/autenticacao/entrar` | Login (retorna cookie `auth_token`) | Não |
+| POST | `/api/v1/autenticacao/sair` | Logout (invalida sessão + limpa cookie) | Sim |
+| GET | `/api/v1/autenticacao/eu` | Dados do usuário autenticado | Sim |
+| POST | `/api/v1/autenticacao/senha/esquecida` | Solicitar reset de senha | Não |
+| POST | `/api/v1/autenticacao/senha/redefinir` | Redefinir senha com token | Não |
+| POST | `/api/v1/autenticacao/senha/alterar` | Alterar senha (autenticado) | Sim |
+| GET | `/api/v1/usuarios/{userId}` | Perfil público do usuário | Sim |
+| PATCH | `/api/v1/usuarios/{userId}` | Atualizar próprio perfil | Sim |
+| GET | `/api/v1/usuarios/eu/papeis` | Papéis do usuário autenticado | Sim |
 
 ### Autenticação via Cookie
 
