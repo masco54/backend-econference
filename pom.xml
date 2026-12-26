@@ -27,6 +27,7 @@
     <modules>
         <module>modulo-utilitario</module>
         <module>modulo-autenticacao</module>
+        <module>modulo-evento</module>
         <module>modulo-aplicacao</module>
     </modules>
 
@@ -49,6 +50,11 @@
             <dependency>
                 <groupId>com.econference</groupId>
                 <artifactId>econference-modulo-autenticacao</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.econference</groupId>
+                <artifactId>econference-modulo-evento</artifactId>
                 <version>${project.version}</version>
             </dependency>
         </dependencies>

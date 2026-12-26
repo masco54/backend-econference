@@ -6,7 +6,7 @@ Local: `modulo-aplicacao/src/main/resources/db/migration/`
 
 | Versão | Arquivo | Conteúdo |
 |--------|---------|----------|
-| V1 | `V1__criar_schema_inicial.sql` | Schema completo de autenticação em pt-BR (baseline consolidado) |
+| V1 | `V1__criar_schema_inicial.sql` | Baseline consolidado: schemas `autenticacao` (usuários, papéis, tokens, sessões) e `evento` (eventos, modalidades de inscrição) |
 
 Regras:
 
@@ -16,8 +16,8 @@ Regras:
 
 ## Perfis
 
-- Padrão: H2 em memória (`jdbc:h2:mem:econference`).
-- `postgres`: `jdbc:postgresql://localhost:5432/econference`, usuário e senha `econference` (`docker-compose.yml`). Confirme credenciais antes de usar fora de desenvolvimento.
+- Padrão: PostgreSQL 17 em `jdbc:postgresql://localhost:5432/econference` (`docker-compose.yml`), com schemas `autenticacao` e `evento` (Flyway: `spring.flyway.schemas`).
+- Testes de integração: PostgreSQL via Testcontainers (`application-test.yml`, URL `jdbc:tc:postgresql:17-alpine:///econference`).
 - Ambos usam `ddl-auto: validate`.
 
 ## Entidades

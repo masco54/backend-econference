@@ -10,7 +10,7 @@ Backend **eConference**: monólito modular (Spring Boot) com o módulo de autent
 
 - Java 24, Maven multi-módulo, Spring Boot 3.4.4 (`pom.xml`).
 - Spring Web, Spring Data JPA, Spring Security (JWT), Spring Validation, Spring Mail, Spring Actuator.
-- Flyway (migrations em `db/migration`), H2 (perfil padrão), PostgreSQL 17 (perfil `postgres`, `docker-compose.yml`).
+- Flyway (migrations em `db/migration`), PostgreSQL 17 (`docker-compose.yml`, schemas `autenticacao` e `evento`).
 - Lombok, Testcontainers, spring-boot-starter-test.
 
 ## Estrutura
@@ -33,11 +33,8 @@ mvn -B -DskipTests package
 # Compilar main e testes
 mvn -B -q clean test-compile
 
-# Executar o jar (H2 em memória, perfil padrão)
+# Executar o jar (requer `docker compose up -d`; PostgreSQL é o perfil padrão)
 java -jar modulo-aplicacao\target\econference-modulo-aplicacao-0.0.1-SNAPSHOT.jar
-
-# Executar com PostgreSQL (requer `docker compose up -d`)
-java -jar modulo-aplicacao\target\econference-modulo-aplicacao-0.0.1-SNAPSHOT.jar --spring.profiles.active=postgres
 
 # Health check
 curl http://localhost:8080/api/v1/autenticacao/saude

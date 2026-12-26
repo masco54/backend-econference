@@ -8,6 +8,10 @@ Governança e limites de atuação estão em `RULES.md`. Este documento cobre ap
 - Hash de senha com `BCryptPasswordEncoder` (`ConfiguracaoSeguranca`).
 - Sessões invalidadas no logout (README).
 - Cookie com `HttpOnly; Secure; SameSite=Lax` (README). Requisições autenticadas exigem `withCredentials: true`.
+- CSRF por token (`ConfiguracaoSeguranca`): `CookieCsrfTokenRepository` com cookie `XSRF-TOKEN` legível pelo JavaScript e cabeçalho `X-XSRF-TOKEN`. `GET /api/v1/autenticacao/csrf` devolve `{ "cabecalho": "X-XSRF-TOKEN", "token": "..." }`. Escrita sem token retorna `403 CSRF_INVALIDO`, inclusive em endpoints públicos (teste em `AutenticacaoControladorIT`).
+- Sem sessão, `AuthenticationEntryPoint` retorna `401 NAO_AUTENTICADO`; negação sem CSRF retorna `403 ACESSO_NEGADO`.
+- `Retry-After` é exposto no CORS nos dois pontos de configuração (`ConfiguracaoSeguranca` e `ConfiguracaoCors`), coberto por `cors_expoeRetryAfterNaRespostaReal`.
+- Testes de escrita enviam o token obtido em `GET /csrf` (cabeçalho e cookie `XSRF-TOKEN`).
 
 ## Riscos a tratar
 

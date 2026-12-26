@@ -19,7 +19,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Entity
-@Table(name = "tokens_redefinicao_senha")
+@Table(name = "tokens_redefinicao_senha", schema = "autenticacao")
 @Getter
 @Setter
 @NoArgsConstructor

@@ -5,9 +5,9 @@ import java.util.UUID;
 
 public record RespostaLogin(
         UUID id,
-        String firstName,
-        String lastName,
+        String primeiroNome,
+        String sobrenome,
         String email,
-        Set<String> roles
+        Set<String> papeis
 ) {
 }

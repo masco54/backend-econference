@@ -7,6 +7,6 @@ public interface CasoUsoRegistrarUsuario {
     ResultadoRegistro registrar(String primeiroNome, String sobrenome, String email, String senha,
                                 String telefone, String tokenConvite, String tokenCoorganizador);
 
-    record ResultadoRegistro(UUID usuarioId, boolean revisorVinculado, boolean coorganizadorVinculado) {
+    record ResultadoRegistro(UUID usuarioId, boolean revisorVinculado) {
     }
 }

@@ -28,6 +28,8 @@ public class ServicoJwt {
 
         return Jwts.builder()
                 .subject(userId.toString())
+                // jti único: sem ele, dois logins no mesmo segundo geram o mesmo token e colidem em hash_token
+                .id(UUID.randomUUID().toString())
                 .claim("roles", roles)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(expiry))

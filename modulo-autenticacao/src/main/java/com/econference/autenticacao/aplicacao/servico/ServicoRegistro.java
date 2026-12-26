@@ -41,16 +41,15 @@ public class ServicoRegistro implements CasoUsoRegistrarUsuario {
         }
 
         Set<PapelUsuario> roles = new HashSet<>();
-        roles.add(PapelUsuario.PARTICIPANT);
+        roles.add(PapelUsuario.PARTICIPANTE);
 
         boolean reviewerLinked = false;
-        boolean coOrganizerLinked = false;
 
         if (tokenConvite != null && !tokenConvite.isBlank()) {
             reviewerLinked = invitationTokenPort.validateReviewerToken(tokenConvite);
         }
         if (tokenCoorganizador != null && !tokenCoorganizador.isBlank()) {
-            coOrganizerLinked = invitationTokenPort.validateCoOrganizerToken(tokenCoorganizador);
+            invitationTokenPort.validateCoOrganizerToken(tokenCoorganizador);
         }
 
         Usuario user = Usuario.builder()
@@ -75,6 +74,6 @@ public class ServicoRegistro implements CasoUsoRegistrarUsuario {
         emailVerificationTokenRepositoryPort.save(verificationToken);
         emailSenderPort.sendVerificationEmail(email, primeiroNome, token);
 
-        return new ResultadoRegistro(user.getId(), reviewerLinked, coOrganizerLinked);
+        return new ResultadoRegistro(user.getId(), reviewerLinked);
     }
 }

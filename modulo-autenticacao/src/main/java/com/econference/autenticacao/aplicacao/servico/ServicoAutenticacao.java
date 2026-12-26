@@ -1,6 +1,5 @@
 package com.econference.autenticacao.aplicacao.servico;
 
-import com.econference.autenticacao.aplicacao.excecao.EmailNaoVerificadoExcecao;
 import com.econference.autenticacao.aplicacao.porta.entrada.CasoUsoLogin;
 import com.econference.autenticacao.aplicacao.porta.entrada.CasoUsoLogout;
 import com.econference.autenticacao.aplicacao.porta.entrada.CasoUsoObterUsuarioAtual;
@@ -36,10 +35,6 @@ public class ServicoAutenticacao implements CasoUsoLogin, CasoUsoLogout, CasoUso
     public ResultadoLogin entrar(String email, String senha) {
         Usuario user = userRepositoryPort.findByEmail(email)
                 .orElseThrow(() -> new AutenticacaoExcecao("Credenciais inválidas"));
-
-        if (!user.isEmailVerificado()) {
-            throw new EmailNaoVerificadoExcecao();
-        }
 
         if (!passwordEncoder.matches(senha, user.getHashSenha())) {
             throw new AutenticacaoExcecao("Credenciais inválidas");

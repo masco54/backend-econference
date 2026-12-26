@@ -19,7 +19,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Entity
-@Table(name = "sessoes_usuario")
+@Table(name = "sessoes_usuario", schema = "autenticacao")
 @Getter
 @Setter
 @NoArgsConstructor

@@ -1,0 +1,30 @@
+package com.econference.evento.aplicacao.porta.saida;
+
+import com.econference.evento.dominio.Evento;
+import com.econference.evento.dominio.PaginaEventos;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+public interface PortaRepositorioEvento {
+
+    Evento salvar(Evento evento);
+
+    Optional<Evento> buscarDoOrganizador(UUID eventoId, UUID organizadorId);
+
+    Optional<Evento> buscarPorId(UUID eventoId);
+
+    PaginaEventos listarDoOrganizador(UUID organizadorId, int pagina, int tamanho);
+
+    boolean publicarSeRascunho(UUID eventoId, Instant publicadoEm);
+
+    boolean encerrarSePublicado(UUID eventoId, Instant encerradoEm);
+
+    List<UUID> listarIdsPublicadosVencidos(Instant agora);
+
+    PaginaEventos listarRascunhosCriadosAntesDe(Instant limite, int pagina, int tamanho);
+
+    boolean excluirSeRascunhoCriadoAntesDe(UUID eventoId, Instant limite);
+}

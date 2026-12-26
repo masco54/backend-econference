@@ -39,7 +39,7 @@ public class UsuarioControlador {
     public ResponseEntity<RespostaPapeis> obterMeusPapeis(@AuthenticationPrincipal PrincipalUsuarioAutenticado principal) {
         Set<PapelUsuario> papeis = casoUsoObterMeusPapeis.obterPapeis(principal.getUserId());
         Set<String> nomesPapeis = papeis.stream()
-                .map(papel -> papel.name().toLowerCase())
+                .map(PapelUsuario::name)
                 .collect(Collectors.toSet());
         return ResponseEntity.ok(new RespostaPapeis(nomesPapeis));
     }
@@ -57,7 +57,7 @@ public class UsuarioControlador {
             @Valid @RequestBody RequisicaoAtualizarPerfil requisicao) {
         Usuario usuario = casoUsoAtualizarPerfil.atualizarPerfil(
                 principal.getUserId(), userId,
-                requisicao.firstName(), requisicao.lastName(), requisicao.phone());
+                requisicao.primeiroNome(), requisicao.sobrenome(), requisicao.telefone());
         return ResponseEntity.ok(MapeadorUsuario.toUserResponse(usuario));
     }
 }

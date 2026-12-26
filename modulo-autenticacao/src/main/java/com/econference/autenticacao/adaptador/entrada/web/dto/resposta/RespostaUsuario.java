@@ -5,11 +5,11 @@ import java.util.UUID;
 
 public record RespostaUsuario(
         UUID id,
-        String firstName,
-        String lastName,
+        String primeiroNome,
+        String sobrenome,
         String email,
-        String phone,
-        boolean emailVerified,
-        Set<String> roles
+        String telefone,
+        boolean emailVerificado,
+        Set<String> papeis
 ) {
 }

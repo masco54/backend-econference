@@ -20,8 +20,11 @@ import com.econference.autenticacao.aplicacao.porta.entrada.CasoUsoRedefinirSenh
 import com.econference.autenticacao.aplicacao.porta.entrada.CasoUsoRegistrarUsuario;
 import com.econference.autenticacao.aplicacao.porta.entrada.CasoUsoReenviarVerificacao;
 import com.econference.autenticacao.aplicacao.porta.entrada.CasoUsoVerificarEmail;
+import com.econference.autenticacao.aplicacao.porta.entrada.CasoUsoLogin.ResultadoLogin;
 import com.econference.autenticacao.dominio.Usuario;
 import com.econference.autenticacao.seguranca.PrincipalUsuarioAutenticado;
+import com.econference.utilitario.excecao.AutenticacaoExcecao;
+import com.econference.utilitario.limite.ServicoLimiteTaxa;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -36,6 +39,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -51,6 +55,13 @@ public class AutenticacaoControlador {
 
     private static final Logger log = LoggerFactory.getLogger(AutenticacaoControlador.class);
 
+    private static final String CHAVE_ENTRAR = "entrar:";
+    private static final String CHAVE_REENVIO = "reenvio:";
+    private static final int LIMITE_FALHAS_ENTRAR = 5;
+    private static final Duration JANELA_ENTRAR = Duration.ofMinutes(15);
+    private static final int LIMITE_REENVIO = 3;
+    private static final Duration JANELA_REENVIO = Duration.ofHours(1);
+
     private final CasoUsoRegistrarUsuario registerUserUseCase;
     private final CasoUsoVerificarEmail verifyEmailUseCase;
     private final CasoUsoReenviarVerificacao resendVerificationUseCase;
@@ -60,6 +71,7 @@ public class AutenticacaoControlador {
     private final CasoUsoEsqueciSenha forgotPasswordUseCase;
     private final CasoUsoRedefinirSenha resetPasswordUseCase;
     private final CasoUsoAlterarSenha changePasswordUseCase;
+    private final ServicoLimiteTaxa servicoLimiteTaxa;
 
     @Value("${app.jwt.expiration-days:7}")
     private int expirationDays;
@@ -69,17 +81,23 @@ public class AutenticacaoControlador {
         return ResponseEntity.ok(Map.of("module", "autenticacao", "status", "up"));
     }
 
+    @GetMapping("/api/v1/autenticacao/csrf")
+    public ResponseEntity<Map<String, String>> csrf(HttpServletRequest request) {
+        CsrfToken csrfToken = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
+        return ResponseEntity.ok(Map.of("cabecalho", csrfToken.getHeaderName(), "token", csrfToken.getToken()));
+    }
+
     @PostMapping("/api/v1/autenticacao/registrar")
     public ResponseEntity<RespostaRegistro> register(@Valid @RequestBody RequisicaoRegistro request) {
         log.info("Registro solicitado para email={}", request.email());
         var result = registerUserUseCase.registrar(
-                request.firstName(), request.lastName(), request.email(),
-                request.password(), request.phone(),
-                request.invitationToken(), request.coOrganizerToken());
+                request.primeiroNome(), request.sobrenome(), request.email(),
+                request.senha(), request.telefone(),
+                request.tokenConvite(), request.tokenCoorganizador());
 
         log.info("Usuário registrado com sucesso userId={} email={}", result.usuarioId(), request.email());
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(new RespostaRegistro(result.usuarioId(), result.revisorVinculado(), result.coorganizadorVinculado()));
+                .body(new RespostaRegistro(result.usuarioId(), result.revisorVinculado()));
     }
 
     /**
@@ -92,7 +110,7 @@ public class AutenticacaoControlador {
         verifyEmailUseCase.verificar(token);
         log.info("Email verificado com sucesso via GET");
         MDC.remove("emailToken");
-        return ResponseEntity.ok(Map.of("message", "Email verificado com sucesso"));
+        return ResponseEntity.ok(Map.of("mensagem", "Email verificado com sucesso"));
     }
 
     /**
@@ -105,20 +123,33 @@ public class AutenticacaoControlador {
         verifyEmailUseCase.verificar(request.token());
         log.info("Email verificado com sucesso via POST");
         MDC.remove("emailToken");
-        return ResponseEntity.ok(Map.of("message", "Email verificado com sucesso"));
+        return ResponseEntity.ok(Map.of("mensagem", "Email verificado com sucesso"));
     }
 
     @PostMapping("/api/v1/autenticacao/reenviar-verificacao")
-    public ResponseEntity<Map<String, String>> resendVerification(@Valid @RequestBody RequisicaoReenviarVerificacao request) {
+    public ResponseEntity<Map<String, String>> resendVerification(
+            @Valid @RequestBody RequisicaoReenviarVerificacao request, HttpServletRequest httpRequest) {
         log.info("Reenvio de verificação solicitado para email={}", request.email());
+        String chave = CHAVE_REENVIO + httpRequest.getRemoteAddr();
+        servicoLimiteTaxa.verificarPermitido(chave, LIMITE_REENVIO, JANELA_REENVIO);
+        servicoLimiteTaxa.registrar(chave, JANELA_REENVIO);
         resendVerificationUseCase.reenviar(request.email());
-        return ResponseEntity.ok(Map.of("message", "E-mail de verificação enviado"));
+        return ResponseEntity.ok(Map.of("mensagem", "E-mail de verificação enviado"));
     }
 
     @PostMapping("/api/v1/autenticacao/entrar")
-    public ResponseEntity<RespostaLogin> login(@Valid @RequestBody RequisicaoLogin request, HttpServletResponse response) {
+    public ResponseEntity<RespostaLogin> login(@Valid @RequestBody RequisicaoLogin request,
+                                               HttpServletRequest httpRequest, HttpServletResponse response) {
         log.info("Tentativa de login email={}", request.email());
-        var result = loginUseCase.entrar(request.email(), request.password());
+        String chave = CHAVE_ENTRAR + httpRequest.getRemoteAddr();
+        servicoLimiteTaxa.verificarPermitido(chave, LIMITE_FALHAS_ENTRAR, JANELA_ENTRAR);
+        ResultadoLogin result;
+        try {
+            result = loginUseCase.entrar(request.email(), request.senha());
+        } catch (AutenticacaoExcecao ex) {
+            servicoLimiteTaxa.registrar(chave, JANELA_ENTRAR);
+            throw ex;
+        }
         Usuario user = result.usuario();
 
         MDC.put("userId", user.getId().toString());
@@ -168,15 +199,15 @@ public class AutenticacaoControlador {
     public ResponseEntity<Map<String, String>> forgotPassword(@Valid @RequestBody RequisicaoEsqueciSenha request) {
         log.info("Solicitação de recuperação de senha email={}", request.email());
         forgotPasswordUseCase.esqueciSenha(request.email());
-        return ResponseEntity.ok(Map.of("message", "Se o email existir, um link de redefinição foi enviado"));
+        return ResponseEntity.ok(Map.of("mensagem", "Se o email existir, um link de redefinição foi enviado"));
     }
 
     @PostMapping("/api/v1/autenticacao/senha/redefinir")
     public ResponseEntity<Map<String, String>> resetPassword(@Valid @RequestBody RequisicaoRedefinirSenha request) {
         log.info("Redefinição de senha via token");
-        resetPasswordUseCase.redefinirSenha(request.token(), request.newPassword());
+        resetPasswordUseCase.redefinirSenha(request.token(), request.novaSenha());
         log.info("Senha redefinida com sucesso");
-        return ResponseEntity.ok(Map.of("message", "Senha redefinida com sucesso"));
+        return ResponseEntity.ok(Map.of("mensagem", "Senha redefinida com sucesso"));
     }
 
     @PostMapping("/api/v1/autenticacao/senha/alterar")
@@ -184,9 +215,9 @@ public class AutenticacaoControlador {
             @AuthenticationPrincipal PrincipalUsuarioAutenticado principal,
             @Valid @RequestBody RequisicaoAlterarSenha request) {
         log.info("Alteração de senha solicitada userId={}", principal.getUserId());
-        changePasswordUseCase.alterarSenha(principal.getUserId(), request.currentPassword(), request.newPassword());
+        changePasswordUseCase.alterarSenha(principal.getUserId(), request.senhaAtual(), request.novaSenha());
         log.info("Senha alterada com sucesso userId={}", principal.getUserId());
-        return ResponseEntity.ok(Map.of("message", "Senha alterada com sucesso"));
+        return ResponseEntity.ok(Map.of("mensagem", "Senha alterada com sucesso"));
     }
 
     private String extractTokenFromCookie(HttpServletRequest request) {

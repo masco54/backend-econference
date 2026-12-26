@@ -28,7 +28,7 @@ class ExecutorBootstrapAdminIT {
                 .orElseThrow(() -> new AssertionError("Usuário admin de bootstrap não foi criado"));
 
         assertThat(admin.isEmailVerificado()).isTrue();
-        assertThat(admin.getPapeis()).contains(PapelUsuario.ADMIN, PapelUsuario.PARTICIPANT);
+        assertThat(admin.getPapeis()).contains(PapelUsuario.ADMINISTRADOR, PapelUsuario.PARTICIPANTE);
         assertThat(passwordEncoder.matches("Admin@123", admin.getHashSenha())).isTrue();
     }
 }

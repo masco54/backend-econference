@@ -1,6 +1,7 @@
 package com.econference.autenticacao.adaptador.saida.identidade;
 
 import com.econference.autenticacao.aplicacao.porta.saida.PortaRepositorioUsuario;
+import com.econference.autenticacao.dominio.PapelUsuario;
 import com.econference.utilitario.contrato.PortaIdentidadeUsuario;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -22,8 +23,9 @@ public class AdaptadorIdentidadeUsuarioAutenticacao implements PortaIdentidadeUs
                         user.getId(),
                         user.getPrimeiroNome(),
                         user.getSobrenome(),
+                        user.isEmailVerificado(),
                         user.getPapeis().stream()
-                                .map(role -> role.name().toLowerCase())
+                                .map(PapelUsuario::name)
                                 .collect(Collectors.toSet())
                 ));
     }

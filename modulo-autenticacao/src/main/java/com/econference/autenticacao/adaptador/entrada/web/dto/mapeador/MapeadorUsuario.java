@@ -22,7 +22,7 @@ public class MapeadorUsuario {
                 user.getEmail(),
                 user.getTelefone(),
                 user.isEmailVerificado(),
-                mapRoles(user.getPapeis())
+                mapPapeis(user.getPapeis())
         );
     }
 
@@ -32,7 +32,7 @@ public class MapeadorUsuario {
                 user.getPrimeiroNome(),
                 user.getSobrenome(),
                 user.getEmail(),
-                mapRoles(user.getPapeis())
+                mapPapeis(user.getPapeis())
         );
     }
 
@@ -41,13 +41,13 @@ public class MapeadorUsuario {
                 user.getId(),
                 user.getPrimeiroNome(),
                 user.getSobrenome(),
-                mapRoles(user.getPapeis())
+                mapPapeis(user.getPapeis())
         );
     }
 
-    private static Set<String> mapRoles(Set<PapelUsuario> roles) {
-        return roles.stream()
-                .map(role -> role.name().toLowerCase())
+    private static Set<String> mapPapeis(Set<PapelUsuario> papeis) {
+        return papeis.stream()
+                .map(PapelUsuario::name)
                 .collect(Collectors.toSet());
     }
 }

@@ -1,7 +1,6 @@
 package com.econference.autenticacao.configuracao;
 
 import com.econference.autenticacao.aplicacao.excecao.EmailJaExisteExcecao;
-import com.econference.autenticacao.aplicacao.excecao.EmailNaoVerificadoExcecao;
 import com.econference.autenticacao.aplicacao.excecao.TokenInvalidoExcecao;
 import com.econference.utilitario.excecao.RespostaErro;
 import org.springframework.core.Ordered;
@@ -18,18 +17,12 @@ public class ManipuladorExcecoesAutenticacao {
     @ExceptionHandler(EmailJaExisteExcecao.class)
     public ResponseEntity<RespostaErro> handleEmailExists(EmailJaExisteExcecao ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(new RespostaErro(ex.getMessage(), "EMAIL_ALREADY_EXISTS"));
-    }
-
-    @ExceptionHandler(EmailNaoVerificadoExcecao.class)
-    public ResponseEntity<RespostaErro> handleEmailNotVerified(EmailNaoVerificadoExcecao ex) {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(new RespostaErro(ex.getMessage(), "EMAIL_NOT_VERIFIED"));
+                .body(new RespostaErro(ex.getMessage(), "EMAIL_JA_CADASTRADO"));
     }
 
     @ExceptionHandler(TokenInvalidoExcecao.class)
     public ResponseEntity<RespostaErro> handleInvalidToken(TokenInvalidoExcecao ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(new RespostaErro(ex.getMessage(), "INVALID_TOKEN"));
+                .body(new RespostaErro(ex.getMessage(), "TOKEN_INVALIDO"));
     }
 }

@@ -5,8 +5,8 @@ import java.util.UUID;
 
 public record RespostaUsuarioPublico(
         UUID id,
-        String firstName,
-        String lastName,
-        Set<String> roles
+        String primeiroNome,
+        String sobrenome,
+        Set<String> papeis
 ) {
 }

@@ -8,6 +8,6 @@ public interface PortaIdentidadeUsuario {
 
     Optional<IdentidadeUsuario> findById(UUID userId);
 
-    record IdentidadeUsuario(UUID id, String firstName, String lastName, Set<String> roles) {
+    record IdentidadeUsuario(UUID id, String firstName, String lastName, boolean emailVerificado, Set<String> roles) {
     }
 }

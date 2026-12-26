@@ -8,7 +8,8 @@ Monólito modular Maven. Cada módulo tem sua árvore de pacotes sob `com.econfe
 |--------|----------|----------------------|
 | `modulo-utilitario` | `econference-modulo-utilitario` | nenhuma |
 | `modulo-autenticacao` | `econference-modulo-autenticacao` | `modulo-utilitario` |
-| `modulo-aplicacao` | `econference-modulo-aplicacao` | `modulo-utilitario`, `modulo-autenticacao` |
+| `modulo-evento` | `econference-modulo-evento` | `modulo-utilitario` |
+| `modulo-aplicacao` | `econference-modulo-aplicacao` | `modulo-utilitario`, `modulo-autenticacao`, `modulo-evento` |
 
 Confirme em `modulo-*/pom.xml` antes de adicionar dependências.
 

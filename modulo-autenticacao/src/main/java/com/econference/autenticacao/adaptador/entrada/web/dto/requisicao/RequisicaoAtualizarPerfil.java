@@ -5,12 +5,12 @@ import jakarta.validation.constraints.Size;
 
 public record RequisicaoAtualizarPerfil(
         @Size(min = 2, max = 50, message = "O nome deve ter entre 2 e 50 caracteres")
-        String firstName,
+        String primeiroNome,
 
         @Size(min = 2, max = 50, message = "O sobrenome deve ter entre 2 e 50 caracteres")
-        String lastName,
+        String sobrenome,
 
         @Pattern(regexp = "^\\+?[1-9]\\d{10,14}$", message = "O telefone deve ser um número internacional válido")
-        String phone
+        String telefone
 ) {
 }

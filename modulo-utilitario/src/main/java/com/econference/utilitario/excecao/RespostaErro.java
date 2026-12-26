@@ -1,8 +1,8 @@
 package com.econference.utilitario.excecao;
 
-public record RespostaErro(String message, String code, Object details) {
+public record RespostaErro(String mensagem, String codigo, Object detalhes) {
 
-    public RespostaErro(String message, String code) {
-        this(message, code, null);
+    public RespostaErro(String mensagem, String codigo) {
+        this(mensagem, codigo, null);
     }
 }

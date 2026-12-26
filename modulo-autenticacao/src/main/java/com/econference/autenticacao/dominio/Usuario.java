@@ -20,7 +20,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 @Entity
-@Table(name = "usuarios")
+@Table(name = "usuarios", schema = "autenticacao")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -28,10 +28,10 @@ import java.util.Set;
 @Builder
 public class Usuario extends EntidadeBase {
 
-    @Column(name = "primeiro_nome", nullable = false, length = 50)
+    @Column(name = "primeiro_nome", nullable = true, length = 50)
     private String primeiroNome;
 
-    @Column(name = "sobrenome", nullable = false, length = 50)
+    @Column(name = "sobrenome", nullable = true, length = 50)
     private String sobrenome;
 
     @Column(nullable = false, unique = true, length = 255)
@@ -48,7 +48,7 @@ public class Usuario extends EntidadeBase {
     private boolean emailVerificado = false;
 
     @ElementCollection(targetClass = PapelUsuario.class, fetch = FetchType.EAGER)
-    @CollectionTable(name = "papeis_usuario", joinColumns = @JoinColumn(name = "usuario_id"))
+    @CollectionTable(name = "papeis_usuario", schema = "autenticacao", joinColumns = @JoinColumn(name = "usuario_id"))
     @Enumerated(EnumType.STRING)
     @Column(name = "papel")
     @Builder.Default

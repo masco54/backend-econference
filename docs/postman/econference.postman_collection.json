@@ -78,7 +78,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"João\",\n  \"lastName\": \"Silva\",\n  \"email\": \"joao.silva@example.com\",\n  \"password\": \"Senha@123\",\n  \"phone\": \"+5511999999999\",\n  \"invitationToken\": null,\n  \"coOrganizerToken\": null\n}",
+              "raw": "{\n  \"primeiroNome\": \"João\",\n  \"sobrenome\": \"Silva\",\n  \"email\": \"joao.silva@example.com\",\n  \"senha\": \"Senha@123\",\n  \"telefone\": \"+5511999999999\",\n  \"tokenConvite\": null,\n  \"tokenCoorganizador\": null\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -86,7 +86,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["api", "v1", "auth", "register"]
             },
-            "description": "Registra um novo usuário no sistema.\n\n**Campos obrigatórios:** `firstName`, `lastName`, `email`, `password`\n**Campos opcionais:** `phone`, `invitationToken` (convite para revisor), `coOrganizerToken` (convite para co-organizador)\n\n**Regras de senha:** mínimo 8 caracteres, 1 maiúscula, 1 número, 1 caractere especial\n\n**Respostas:**\n- `201 Created` → usuário criado, e-mail de verificação enviado\n- `409 Conflict` → e-mail já cadastrado (`EMAIL_ALREADY_EXISTS`)\n- `422 Unprocessable Entity` → campos inválidos"
+            "description": "Registra um novo usuário no sistema.\n\n**Campos obrigatórios:** `primeiroNome`, `sobrenome`, `email`, `senha`\n**Campos opcionais:** `telefone`, `tokenConvite` (convite para revisor), `tokenCoorganizador` (convite para co-organizador)\n\n**Regras de senha:** mínimo 8 caracteres, 1 maiúscula, 1 número, 1 caractere especial\n\n**Respostas:**\n- `201 Created` → usuário criado, e-mail de verificação enviado\n- `409 Conflict` → e-mail já cadastrado (`EMAIL_JA_CADASTRADO`)\n- `422 Unprocessable Entity` → campos inválidos (`ERRO_VALIDACAO`)"
           },
           "response": [
             {
@@ -94,14 +94,14 @@
               "status": "Created",
               "code": 201,
               "header": [{ "key": "Content-Type", "value": "application/json" }],
-              "body": "{\n  \"userId\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"reviewerLinked\": false,\n  \"coOrganizerLinked\": false\n}"
+              "body": "{\n  \"usuarioId\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"revisorVinculado\": false\n}"
             },
             {
               "name": "409 Conflict - Email já cadastrado",
               "status": "Conflict",
               "code": 409,
               "header": [{ "key": "Content-Type", "value": "application/json" }],
-              "body": "{\n  \"message\": \"Email already registered\",\n  \"code\": \"EMAIL_ALREADY_EXISTS\",\n  \"details\": {}\n}"
+              "body": "{\n  \"mensagem\": \"Email already registered\",\n  \"codigo\": \"EMAIL_JA_CADASTRADO\",\n  \"detalhes\": {}\n}"
             }
           ]
         },
@@ -122,7 +122,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["api", "v1", "auth", "verify-email"]
             },
-            "description": "Verifica o e-mail do usuário usando o token recebido por e-mail.\n\n**Respostas:**\n- `200 OK` → e-mail verificado com sucesso\n- `400 Bad Request` → token inválido ou expirado (`INVALID_VERIFICATION_TOKEN`)\n- `409 Conflict` → e-mail já verificado (`EMAIL_ALREADY_VERIFIED`)"
+            "description": "Verifica o e-mail do usuário usando o token recebido por e-mail.\n\n**Respostas:**\n- `200 OK` → e-mail verificado com sucesso\n- `400 Bad Request` → token inválido ou expirado (`TOKEN_INVALIDO`)\n- `409 Conflict` → e-mail já verificado (`EMAIL_ALREADY_VERIFIED`)"
           },
           "response": [
             {
@@ -130,14 +130,14 @@
               "status": "OK",
               "code": 200,
               "header": [{ "key": "Content-Type", "value": "application/json" }],
-              "body": "{\n  \"message\": \"Email verified successfully\"\n}"
+              "body": "{\n  \"mensagem\": \"Email verified successfully\"\n}"
             },
             {
               "name": "400 Bad Request - Token inválido",
               "status": "Bad Request",
               "code": 400,
               "header": [{ "key": "Content-Type", "value": "application/json" }],
-              "body": "{\n  \"message\": \"Invalid or expired verification token\",\n  \"code\": \"INVALID_VERIFICATION_TOKEN\",\n  \"details\": {}\n}"
+              "body": "{\n  \"mensagem\": \"Invalid or expired verification token\",\n  \"codigo\": \"TOKEN_INVALIDO\",\n  \"detalhes\": {}\n}"
             }
           ]
         },
@@ -166,7 +166,7 @@
               "status": "OK",
               "code": 200,
               "header": [{ "key": "Content-Type", "value": "application/json" }],
-              "body": "{\n  \"message\": \"Verification email sent\"\n}"
+              "body": "{\n  \"mensagem\": \"Verification email sent\"\n}"
             }
           ]
         },
@@ -195,7 +195,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"joao.silva@example.com\",\n  \"password\": \"Senha@123\"\n}",
+              "raw": "{\n  \"email\": \"joao.silva@example.com\",\n  \"senha\": \"Senha@123\"\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -203,7 +203,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["api", "v1", "auth", "login"]
             },
-            "description": "Autentica o usuário com e-mail e senha.\n\nO servidor define o cookie HttpOnly `auth_token` com validade de 7 dias. O Postman gerencia esse cookie automaticamente nas próximas requisições.\n\n**Respostas:**\n- `200 OK` → login realizado, cookie `auth_token` definido no header `Set-Cookie`\n- `401 Unauthorized` → credenciais inválidas (`INVALID_CREDENTIALS`)\n- `403 Forbidden` → e-mail não verificado (`EMAIL_NOT_VERIFIED`)"
+            "description": "Autentica o usuário com e-mail e senha.\n\nO servidor define o cookie HttpOnly `auth_token` com validade de 7 dias. O Postman gerencia esse cookie automaticamente nas próximas requisições.\n\n**Respostas:**\n- `200 OK` → login realizado, cookie `auth_token` definido no header `Set-Cookie`\n- `401 Unauthorized` → credenciais inválidas (`NAO_AUTENTICADO`)"
           },
           "response": [
             {
@@ -214,21 +214,14 @@
                 { "key": "Content-Type", "value": "application/json" },
                 { "key": "Set-Cookie", "value": "auth_token=<jwt>; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=604800" }
               ],
-              "body": "{\n  \"id\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"firstName\": \"João\",\n  \"lastName\": \"Silva\",\n  \"email\": \"joao.silva@example.com\",\n  \"phone\": \"+5511999999999\",\n  \"emailVerified\": true,\n  \"roles\": [\"participant\"],\n  \"createdAt\": \"2026-04-03T12:00:00Z\",\n  \"updatedAt\": \"2026-04-03T12:00:00Z\"\n}"
+              "body": "{\n  \"id\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"primeiroNome\": \"João\",\n  \"sobrenome\": \"Silva\",\n  \"email\": \"joao.silva@example.com\",\n  \"telefone\": \"+5511999999999\",\n  \"emailVerificado\": true,\n  \"papeis\": [\"PARTICIPANTE\"]\n}"
             },
             {
               "name": "401 Unauthorized - Credenciais inválidas",
               "status": "Unauthorized",
               "code": 401,
               "header": [{ "key": "Content-Type", "value": "application/json" }],
-              "body": "{\n  \"message\": \"Invalid email or password\",\n  \"code\": \"INVALID_CREDENTIALS\",\n  \"details\": {}\n}"
-            },
-            {
-              "name": "403 Forbidden - E-mail não verificado",
-              "status": "Forbidden",
-              "code": 403,
-              "header": [{ "key": "Content-Type", "value": "application/json" }],
-              "body": "{\n  \"message\": \"Email not verified\",\n  \"code\": \"EMAIL_NOT_VERIFIED\",\n  \"details\": {}\n}"
+              "body": "{\n  \"mensagem\": \"Credenciais inválidas\",\n  \"codigo\": \"NAO_AUTENTICADO\",\n  \"detalhes\": {}\n}"
             }
           ]
         },
@@ -250,14 +243,14 @@
               "status": "OK",
               "code": 200,
               "header": [{ "key": "Content-Type", "value": "application/json" }],
-              "body": "{\n  \"id\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"firstName\": \"João\",\n  \"lastName\": \"Silva\",\n  \"email\": \"joao.silva@example.com\",\n  \"phone\": \"+5511999999999\",\n  \"emailVerified\": true,\n  \"roles\": [\"participant\"],\n  \"createdAt\": \"2026-04-03T12:00:00Z\",\n  \"updatedAt\": \"2026-04-03T12:00:00Z\"\n}"
+                          "body": "{\n  \"id\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"primeiroNome\": \"João\",\n  \"sobrenome\": \"Silva\",\n  \"email\": \"joao.silva@example.com\",\n  \"telefone\": \"+5511999999999\",\n  \"emailVerificado\": true,\n  \"papeis\": [\"PARTICIPANTE\"]\n}"
             },
             {
               "name": "401 Unauthorized",
               "status": "Unauthorized",
               "code": 401,
               "header": [{ "key": "Content-Type", "value": "application/json" }],
-              "body": "{\n  \"message\": \"Authentication required\",\n  \"code\": \"UNAUTHORIZED\",\n  \"details\": {}\n}"
+                          "body": "{\n  \"mensagem\": \"Autenticação necessária\",\n  \"codigo\": \"NAO_AUTENTICADO\",\n  \"detalhes\": {}\n}"
             }
           ]
         },
@@ -310,7 +303,7 @@
               "status": "OK",
               "code": 200,
               "header": [{ "key": "Content-Type", "value": "application/json" }],
-              "body": "{\n  \"message\": \"If the email exists, a reset link has been sent\"\n}"
+              "body": "{\n  \"mensagem\": \"Se o e-mail existir, um link de redefinição foi enviado\"\n}"
             }
           ]
         },
@@ -323,7 +316,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"NovaSenha@456\"\n}",
+              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"novaSenha\": \"NovaSenha@456\"\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -331,7 +324,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["api", "v1", "auth", "password", "reset"]
             },
-            "description": "Redefine a senha usando o token recebido por e-mail.\n\n**Respostas:**\n- `200 OK` → senha redefinida com sucesso\n- `400 Bad Request` → token inválido ou expirado (`INVALID_RESET_TOKEN`)"
+            "description": "Redefine a senha usando o token recebido por e-mail.\n\n**Respostas:**\n- `200 OK` → senha redefinida com sucesso\n- `400 Bad Request` → token inválido ou expirado (`TOKEN_INVALIDO`)"
           },
           "response": [
             {
@@ -339,14 +332,14 @@
               "status": "OK",
               "code": 200,
               "header": [{ "key": "Content-Type", "value": "application/json" }],
-              "body": "{\n  \"message\": \"Password reset successfully\"\n}"
+              "body": "{\n  \"mensagem\": \"Senha redefinida com sucesso\"\n}"
             },
             {
               "name": "400 Bad Request - Token inválido",
               "status": "Bad Request",
               "code": 400,
               "header": [{ "key": "Content-Type", "value": "application/json" }],
-              "body": "{\n  \"message\": \"Invalid or expired reset token\",\n  \"code\": \"INVALID_RESET_TOKEN\",\n  \"details\": {}\n}"
+              "body": "{\n  \"mensagem\": \"Token de redefinição inválido\",\n  \"codigo\": \"TOKEN_INVALIDO\",\n  \"detalhes\": {}\n}"
             }
           ]
         },
@@ -359,7 +352,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"currentPassword\": \"Senha@123\",\n  \"newPassword\": \"NovaSenha@456\"\n}",
+              "raw": "{\n  \"senhaAtual\": \"Senha@123\",\n  \"novaSenha\": \"NovaSenha@456\"\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -367,7 +360,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["api", "v1", "auth", "password", "change"]
             },
-            "description": "Altera a senha do usuário autenticado.\n\n**Requer:** cookie `auth_token`\n\n**Respostas:**\n- `200 OK` → senha alterada com sucesso\n- `400 Bad Request` → senha atual incorreta (`INVALID_CURRENT_PASSWORD`)\n- `401 Unauthorized` → não autenticado"
+            "description": "Altera a senha do usuário autenticado.\n\n**Requer:** cookie `auth_token`\n\n**Respostas:**\n- `200 OK` → senha alterada com sucesso\n- `400 Bad Request` → senha atual incorreta (`NAO_AUTENTICADO`)\n- `401 Unauthorized` → não autenticado"
           },
           "response": [
             {
@@ -375,21 +368,21 @@
               "status": "OK",
               "code": 200,
               "header": [{ "key": "Content-Type", "value": "application/json" }],
-              "body": "{\n  \"message\": \"Password changed successfully\"\n}"
+              "body": "{\n  \"mensagem\": \"Senha alterada com sucesso\"\n}"
             },
             {
               "name": "400 Bad Request - Senha atual incorreta",
               "status": "Bad Request",
               "code": 400,
               "header": [{ "key": "Content-Type", "value": "application/json" }],
-              "body": "{\n  \"message\": \"Current password is incorrect\",\n  \"code\": \"INVALID_CURRENT_PASSWORD\",\n  \"details\": {}\n}"
+              "body": "{\n  \"mensagem\": \"Senha atual incorreta\",\n  \"codigo\": \"NAO_AUTENTICADO\",\n  \"detalhes\": {}\n}"
             },
             {
               "name": "401 Unauthorized",
               "status": "Unauthorized",
               "code": 401,
               "header": [{ "key": "Content-Type", "value": "application/json" }],
-              "body": "{\n  \"message\": \"Authentication required\",\n  \"code\": \"UNAUTHORIZED\",\n  \"details\": {}\n}"
+              "body": "{\n  \"mensagem\": \"Autenticação necessária\",\n  \"codigo\": \"NAO_AUTENTICADO\",\n  \"detalhes\": {}\n}"
             }
           ]
         }
@@ -417,14 +410,14 @@
               "status": "OK",
               "code": 200,
               "header": [{ "key": "Content-Type", "value": "application/json" }],
-              "body": "{\n  \"id\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"firstName\": \"João\",\n  \"lastName\": \"Silva\",\n  \"email\": \"joao.silva@example.com\",\n  \"phone\": \"+5511999999999\",\n  \"emailVerified\": true,\n  \"roles\": [\"participant\"],\n  \"createdAt\": \"2026-04-03T12:00:00Z\",\n  \"updatedAt\": \"2026-04-03T12:00:00Z\"\n}"
+                          "body": "{\n  \"id\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"primeiroNome\": \"João\",\n  \"sobrenome\": \"Silva\",\n  \"email\": \"joao.silva@example.com\",\n  \"telefone\": \"+5511999999999\",\n  \"emailVerificado\": true,\n  \"papeis\": [\"PARTICIPANTE\"]\n}"
             },
             {
               "name": "404 Not Found",
               "status": "Not Found",
               "code": 404,
               "header": [{ "key": "Content-Type", "value": "application/json" }],
-              "body": "{\n  \"message\": \"User not found\",\n  \"code\": \"USER_NOT_FOUND\",\n  \"details\": {}\n}"
+                          "body": "{\n  \"mensagem\": \"Usuário não encontrado\",\n  \"codigo\": \"NAO_ENCONTRADO\",\n  \"detalhes\": {}\n}"
             }
           ]
         },
@@ -437,7 +430,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"João\",\n  \"lastName\": \"Santos\",\n  \"phone\": \"+5511988888888\"\n}",
+              "raw": "{\n  \"primeiroNome\": \"João\",\n  \"sobrenome\": \"Santos\",\n  \"telefone\": \"+5511988888888\"\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -453,14 +446,14 @@
               "status": "OK",
               "code": 200,
               "header": [{ "key": "Content-Type", "value": "application/json" }],
-              "body": "{\n  \"id\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"firstName\": \"João\",\n  \"lastName\": \"Santos\",\n  \"email\": \"joao.silva@example.com\",\n  \"phone\": \"+5511988888888\",\n  \"emailVerified\": true,\n  \"roles\": [\"participant\"],\n  \"createdAt\": \"2026-04-03T12:00:00Z\",\n  \"updatedAt\": \"2026-04-03T13:00:00Z\"\n}"
+              "body": "{\n  \"id\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"primeiroNome\": \"João\",\n  \"sobrenome\": \"Santos\",\n  \"email\": \"joao.silva@example.com\",\n  \"telefone\": \"+5511988888888\",\n  \"emailVerificado\": true,\n  \"papeis\": [\"PARTICIPANTE\"]\n}"
             },
             {
               "name": "403 Forbidden - Outro usuário",
               "status": "Forbidden",
               "code": 403,
               "header": [{ "key": "Content-Type", "value": "application/json" }],
-              "body": "{\n  \"message\": \"You can only update your own profile\",\n  \"code\": \"FORBIDDEN\",\n  \"details\": {}\n}"
+              "body": "{\n  \"mensagem\": \"Você só pode atualizar o seu próprio perfil\",\n  \"codigo\": \"ACESSO_NEGADO\",\n  \"detalhes\": {}\n}"
             }
           ]
         },
@@ -482,7 +475,7 @@
               "status": "OK",
               "code": 200,
               "header": [{ "key": "Content-Type", "value": "application/json" }],
-              "body": "{\n  \"roles\": [\"participant\", \"reviewer\"]\n}"
+              "body": "{\n  \"papeis\": [\"PARTICIPANTE\", \"REVISOR\"]\n}"
             }
           ]
         }

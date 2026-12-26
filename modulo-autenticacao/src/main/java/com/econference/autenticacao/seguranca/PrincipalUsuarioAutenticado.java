@@ -60,6 +60,6 @@ public class PrincipalUsuarioAutenticado implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return user.isEmailVerificado();
+        return true;
     }
 }
