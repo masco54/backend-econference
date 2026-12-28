@@ -33,4 +33,12 @@ public class ServicoPeriodoInscricao implements CasoUsoPeriodoInscricao {
         evento.substituirPeriodoInscricao(periodo, Instant.now(relogio));
         return repositorioEvento.salvar(evento);
     }
+
+    @Override
+    @Transactional
+    public Evento alterarProrrogacao(UUID eventoId, Instant prorrogacao) {
+        Evento evento = acessoEvento.exigirOrganizadorComBloqueio(eventoId);
+        evento.definirProrrogacao(prorrogacao, Instant.now(relogio));
+        return repositorioEvento.salvar(evento);
+    }
 }

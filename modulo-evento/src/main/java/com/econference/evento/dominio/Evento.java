@@ -208,6 +208,46 @@ public class Evento extends EntidadeBase {
         this.inscricaoProrrogacaoUtc = periodo.prorrogacao();
     }
 
+    /**
+     * Inclui ou adia a prorrogação (SPEC-API-10, SPEC-RN-11, 32, 33). Vale em rascunho e publicado;
+     * em publicado não pode ser antecipada (SPEC-ERR-07).
+     */
+    public void definirProrrogacao(Instant prorrogacao, Instant agora) {
+        verificarNaoEncerrado();
+        Map<String, String> erros = new LinkedHashMap<>();
+        if (prorrogacao == null) {
+            erros.put("prorrogacao", "Prorrogação é obrigatória");
+        }
+        if (inscricaoTerminoUtc == null) {
+            erros.put("termino", "Prorrogação exige término do período gravado");
+        }
+        if (!erros.isEmpty()) {
+            throw new ErroRequisicaoExcecao("PERIODO_INVALIDO", "Período de inscrição inválido", erros);
+        }
+        if (dataInicioUtc == null) {
+            throw new ConflitoNegocioExcecao("EVENTO_SEM_DATA_INICIO",
+                    "Defina a data de início do evento antes de configurar o período de inscrição");
+        }
+        if (!prorrogacao.isAfter(inscricaoTerminoUtc)) {
+            erros.put("prorrogacao", "Prorrogação deve ser posterior ao término da inscrição");
+        }
+        if (prorrogacao.isAfter(dataInicioUtc)) {
+            erros.put("prorrogacao", "Prorrogação não pode ser posterior ao início do evento");
+        }
+        if (!erros.isEmpty()) {
+            throw new ErroRequisicaoExcecao("PERIODO_INVALIDO", "Período de inscrição inválido", erros);
+        }
+        if (!prorrogacao.isAfter(agora)) {
+            throw new ErroRequisicaoExcecao("PRORROGACAO_NO_PASSADO",
+                    "A prorrogação deve ser uma data futura", null);
+        }
+        if (isPublicado() && inscricaoProrrogacaoUtc != null && prorrogacao.isBefore(inscricaoProrrogacaoUtc)) {
+            throw new ConflitoNegocioExcecao("PRORROGACAO_ANTECIPADA",
+                    "Em evento publicado a prorrogação não pode ser antecipada");
+        }
+        this.inscricaoProrrogacaoUtc = prorrogacao;
+    }
+
     public PeriodoInscricao periodoInscricao() {
         return new PeriodoInscricao(inscricaoInicioUtc, inscricaoTerminoUtc, inscricaoProrrogacaoUtc);
     }

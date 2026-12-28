@@ -2,6 +2,7 @@ package com.econference.evento.adaptador.entrada.web;
 
 import com.econference.evento.adaptador.entrada.web.dto.mapeador.MapeadorEvento;
 import com.econference.evento.adaptador.entrada.web.dto.requisicao.RequisicaoPeriodoInscricao;
+import com.econference.evento.adaptador.entrada.web.dto.requisicao.RequisicaoProrrogacao;
 import com.econference.evento.adaptador.entrada.web.dto.resposta.PeriodoInscricaoResposta;
 import com.econference.evento.aplicacao.porta.entrada.CasoUsoPeriodoInscricao;
 import com.econference.evento.dominio.PeriodoInscricao;
@@ -35,5 +36,12 @@ public class ControladorPeriodoInscricao {
         PeriodoInscricao periodo = new PeriodoInscricao(
                 requisicao.inicio(), requisicao.termino(), requisicao.prorrogacao());
         return mapeador.paraPeriodoResposta(periodoInscricao.substituirPeriodo(eventoId, periodo));
+    }
+
+    @PutMapping("/prorrogacao")
+    public PeriodoInscricaoResposta alterarProrrogacao(@PathVariable UUID eventoId,
+                                                       @RequestBody RequisicaoProrrogacao requisicao) {
+        return mapeador.paraPeriodoResposta(
+                periodoInscricao.alterarProrrogacao(eventoId, requisicao.prorrogacao()));
     }
 }

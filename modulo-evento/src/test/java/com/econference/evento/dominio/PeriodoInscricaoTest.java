@@ -105,6 +105,49 @@ class PeriodoInscricaoTest {
                         ex -> assertThat(ex.getCodigo()).isEqualTo("EVENTO_ENCERRADO"));
     }
 
+    @Test
+    void prorrogacaoEmPublicadoNaoPodeSerAntecipada() {
+        Evento evento = eventoRascunho();
+        evento.substituirPeriodoInscricao(new PeriodoInscricao(INICIO, TERMINO, PRORROGACAO), AGORA);
+        evento.setStatus(StatusEvento.PUBLICADO);
+
+        assertThatThrownBy(() -> evento.definirProrrogacao(TERMINO.plusSeconds(60), AGORA))
+                .isInstanceOfSatisfying(ConflitoNegocioExcecao.class,
+                        ex -> assertThat(ex.getCodigo()).isEqualTo("PRORROGACAO_ANTECIPADA"));
+    }
+
+    @Test
+    void prorrogacaoPodeSerAdiadaEmPublicado() {
+        Evento evento = eventoRascunho();
+        evento.substituirPeriodoInscricao(new PeriodoInscricao(INICIO, TERMINO, PRORROGACAO), AGORA);
+        evento.setStatus(StatusEvento.PUBLICADO);
+        Instant adiada = PRORROGACAO.plusSeconds(86400);
+
+        evento.definirProrrogacao(adiada, AGORA);
+
+        assertThat(evento.periodoInscricao().encerramentoEfetivo()).isEqualTo(adiada);
+    }
+
+    @Test
+    void prorrogacaoSemTerminoGravadoEhPeriodoInvalido() {
+        Evento evento = eventoRascunho();
+
+        assertThatThrownBy(() -> evento.definirProrrogacao(PRORROGACAO, AGORA))
+                .isInstanceOfSatisfying(ErroRequisicaoExcecao.class,
+                        ex -> assertThat(ex.getCodigo()).isEqualTo("PERIODO_INVALIDO"));
+    }
+
+    @Test
+    void prorrogacaoNoPassadoEhRecusadaAntesDeAntecipacao() {
+        Evento evento = eventoRascunho();
+        evento.substituirPeriodoInscricao(new PeriodoInscricao(
+                Instant.parse("2027-01-01T00:00:00Z"), Instant.parse("2027-01-05T00:00:00Z"), null), AGORA);
+
+        assertThatThrownBy(() -> evento.definirProrrogacao(AGORA, AGORA))
+                .isInstanceOfSatisfying(ErroRequisicaoExcecao.class,
+                        ex -> assertThat(ex.getCodigo()).isEqualTo("PRORROGACAO_NO_PASSADO"));
+    }
+
     private static Evento eventoRascunho() {
         Evento evento = Evento.novoRascunho(java.util.UUID.randomUUID(), "Congresso", TipoEvento.CONGRESSO,
                 FormatoEvento.ONLINE);

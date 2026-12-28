@@ -105,6 +105,36 @@ class PeriodoInscricaoIT {
                 .andExpect(jsonPath("$.detalhes.termino").exists());
     }
 
+    @Test
+    void prorrogacaoAdiaEmPublicadoEAntecipacaoRecebe409() throws Exception {
+        Cookie organizador = organizador();
+        String eventoId = criarEvento(organizador);
+        Csrf csrf = obterCsrf();
+        mockMvc.perform(put("/api/v1/eventos/" + eventoId).header("X-XSRF-TOKEN", csrf.token())
+                        .cookie(csrf.cookie(), organizador).contentType(MediaType.APPLICATION_JSON)
+                        .content(CORPO_CONFIGURACAO))
+                .andExpect(status().isOk());
+        mockMvc.perform(put("/api/v1/eventos/" + eventoId + "/periodo-inscricao")
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), organizador)
+                        .contentType(MediaType.APPLICATION_JSON).content(CORPO_PERIODO))
+                .andExpect(status().isOk());
+        jdbcTemplate.update("UPDATE evento.eventos SET status = 'PUBLICADO', publicado_em = now() WHERE id = ?",
+                UUID.fromString(eventoId));
+
+        mockMvc.perform(put("/api/v1/eventos/" + eventoId + "/periodo-inscricao/prorrogacao")
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), organizador)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"prorrogacao\":\"2030-05-30T00:00:00Z\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.encerramentoEfetivo").value(startsWith("2030-05-30T00:00:00")));
+        mockMvc.perform(put("/api/v1/eventos/" + eventoId + "/periodo-inscricao/prorrogacao")
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), organizador)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"prorrogacao\":\"2030-05-22T00:00:00Z\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("PRORROGACAO_ANTECIPADA"));
+    }
+
     private Cookie organizador() throws Exception {
         UUID usuarioId = UUID.randomUUID();
         String email = "periodo-" + usuarioId + "@econference.test";
