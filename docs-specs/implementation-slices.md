@@ -1,603 +1,680 @@
-# Plano de implementação por slices — Criação e gestão inicial de evento (back-end)
+# Plano de implementação por slices
 
-> **DRAFT — gate da SPEC aberto; implementação autorizada pelo usuário em 2026-12-26.** O PRD-EVT-001 v0.3 não está aprovado (`PRD-QA-01`, `PRD-QA-02`) e a SPEC-EVT-BE-001 v0.6 não tem aprovador registado: o gate da secção 18 da SPEC segue aberto. O usuário autorizou a execução dos slices com a SPEC em DRAFT e o PRD não aprovado (secção 2.5).
->
-> **Como usar numa janela de contexto nova:** ler a secção 2.1, a linha do slice na secção 3, o contrato desse slice na secção 4 e apenas os Source IDs que ele cita. Não ler a SPEC nem este plano por inteiro.
-
----
+> **LIBERADO COM CONDIÇÕES.** PRD (v0.2) e SPEC (v0.2) foram **aprovados com condições** pelo usuário (masco54) em 2026-12-28; antes do lançamento, preencher métricas e evidências (PRD-QA-01). Estão autorizados: alterar o `modulo-evento`, os contratos REST e o CORS da SPEC, o OWASP Java HTML Sanitizer e `.harness\`. A aprovação deste plano foi registrada em 2026-12-28 (masco54). O front referencia os slices como `BE/Sxx`.
 
 ## 1. Identificação e fontes
 
 | Campo | Valor |
 | :--- | :--- |
-| Entrega e recorte | Back-end do Módulo 3: criação, configuração, publicação e encerramento de eventos |
-| Artefato de saída | `back-econference/docs-specs/implementation-slices.md` |
-| PRD (negócio) | [prd-modulo-03-criacao-evento.md](../../specs-econference/specs-criacao-evento/prd-modulo-03-criacao-evento.md), v0.3, não aprovado |
-| SPEC (técnica, canónica) | [spec-tecnica-backend-criacao-evento.md](../../specs-econference/specs-criacao-evento/spec-tecnica-backend-criacao-evento.md), v0.6, não aprovada |
-| Convenções | [AGENTS.md](../AGENTS.md), [RULES.md](../RULES.md) (prevalece), `docs-agents/` sob demanda |
-| Estrutura | `specs-econference/implementation-slice.template.md` |
-| Plano irmão | `front-econference/docs-specs/implementation-slices.md` (cita-se como `FE/Sxx`) |
-
-Todos os IDs `SPEC-*` deste plano são da **SPEC-EVT-BE-001**. Os IDs `PLN-QA-*` são locais deste plano e **não** são Source IDs.
-
----
+| Entrega | Organizador convidado, período de inscrição, site do evento e inscrição (back-end) |
+| Raiz | `C:\Users\marco\projetos econference\back-econference` (caminhos abaixo são relativos a ela) |
+| SPEC (canônica técnica) | `docs-specs\site-inscricao-evento-spec.md`, SPEC-EVT-BE-002 v0.2, **aprovada com condições** |
+| PRD (autoridade de negócio) | `..\specs-econference\specs-site-inscricao-evento\prd-site-inscricao-evento.md`, PRD-EVT-002 v0.2, **aprovado com condições** |
+| Estado atual | código em `back-econference` |
+| Convenções e governança | `RULES.md` (prevalece), `AGENTS.md`, `docs-agents\` |
+| Estrutura | `..\specs-econference\03 - implementation-slice.template.md` |
+| Aprovadores | Usuário (masco54): PRD e SPEC, 2026-12-28 |
 
 ## 2. Condições comuns
 
-### 2.1. Regras para qualquer slice
-
-| Condição | Fonte ou regra |
+| Condição | Regra ou fonte |
 | :--- | :--- |
-| Nomes de pacotes, classes, tabelas e colunas em pt-BR | `RULES.md` §6 |
-| Domínio e aplicação não dependem de web nem de persistência; contratos entre módulos em `modulo-utilitario` | `RULES.md` §6 |
-| Uma fatia não mistura renomeação, mudança de contrato e mudança de schema | `RULES.md` §4 |
-| Aprovação para contratos, CORS, dependências Maven, exclusões e módulos fora de `modulo-autenticacao` | `RULES.md` §5.2. A SPEC (secção 13) regista a autorização dada no grilling de 2026-12-26, para o que ela descreve |
-| Reescrita da `V1` (sem produção): aprovada pelo usuário em 2026-12-26. Prevalece sobre `RULES.md` §6 apenas nos bancos de desenvolvimento, que são recriados; em ambiente real, `RULES.md` §6 volta a valer | `RULES.md` §6 vs `SPEC-DEC-09`; secção 2.5 |
-| Nunca copiar nem reproduzir os segredos presentes em `application.yml` | `RULES.md` §5.3; `SPEC-RSK-09` |
-| Compilar com `clean` depois de renomear classes ou migrations | `RULES.md` §8 |
-| Back e front são publicados juntos; nenhum slice é publicado isoladamente | SPEC secção 14; `SPEC-DEC-10` |
-| Testes com Testcontainers exigem Docker ativo. Teste ignorado por falta de Docker **não** conta como evidência | SPEC secção 2; `docs-agents/testes.md` |
-| Lint não está configurado; não declarar que passou | `AGENTS.md` |
+| Gates | PRD e SPEC aprovados com condições; `.harness\` autorizado; plano aprovado pelo usuário (masco54) em 2026-12-28 |
+| Autorizações (`RULES.md` §1, §5.2) | Concedidas (SPEC-QA-18): `modulo-evento`, contratos REST e CORS da SPEC, OWASP Java HTML Sanitizer; `RULES.md` §1 já inclui o `modulo-evento`. Mudança além do previsto na SPEC, inclusive de cookie ou outra dependência, exige nova aprovação |
+| Fatias (`RULES.md` §4) | Não misturar mudança de schema e de contrato: por isso o schema fica só na S01 |
+| Segredos | Nunca copiar valores de `application.yml`; nenhum segredo real no repositório (`RULES.md` §5.3) |
+| Nomes e contratos | pt-BR (SPEC-RNF-08); hexagonal; contratos entre módulos em `modulo-utilitario\...\contrato` |
+| Nomes novos | Usar os da SPEC (`ServicoAcessoEvento`, `PortaContaConvidado`, `PortaNotificacaoEmail`, tabelas, `V2__site_inscricao_equipe.sql`). Os demais seguem `docs-agents\convenções.md` e são registrados no handoff |
+| Commits | `feat:`, `fix:`, `refactor:`; um slice por commit |
 
-### 2.2. Comandos
+### 2.1 Estado atual (AS-IS / GAP / TO-BE)
 
-| Comando | Estado |
-| :--- | :--- |
-| `mvn -B -q clean test-compile` | verificado (`AGENTS.md`) |
-| `mvn -B -DskipTests package` | verificado (`AGENTS.md`) |
-| `curl http://localhost:8080/api/v1/autenticacao/saude` | verificado (`AGENTS.md`) |
-| `docker compose up -d` | documentado (`AGENTS.md`) |
-| `mvn -B test` | documentado, não verificado (`docs-agents/testes.md`) |
-| `mvn -B verify` para `*IT` | só existe depois de S00 |
-| `mvn -B verify` exige Docker ativo (Testcontainers) | se Docker não estiver disponível, registrar como validação não executada; não substituir |
-
-### 2.3. Análise AS-IS / GAP / TO-BE
-
-Ler apenas a linha da área tocada pelo slice.
-
-| Área | AS-IS (código atual) | GAP | TO-BE (SPEC) |
+| Área | AS-IS | GAP | TO-BE |
 | :--- | :--- | :--- | :--- |
-| Arquitetura | Maven com `modulo-utilitario`, `modulo-autenticacao`, `modulo-aplicacao`; Ports & Adapters; `@SpringBootApplication` em `com.econference` | Não há domínio de evento | `modulo-evento` só depende de `modulo-utilitario` (`SPEC-DEC-01`, `SPEC-DEC-07`) |
-| Componentes afetados | `AutenticacaoControlador`, `ServicoRegistro`, `ServicoAutenticacao`, `PrincipalUsuarioAutenticado`, `ConfiguracaoSeguranca`, DTOs, `ManipuladorExcecoes*`, `PortaIdentidadeUsuario` | Faltam portas de conta e sessão, limites, CSRF | Secção 6 da SPEC, "Itens novos/alterados" |
-| Integrações | SMTP (`AdaptadorEnvioEmailSpring`, `@Async`); PostgreSQL só no perfil `postgres` | E-mail é disparado dentro da transação; não há armazenamento de ficheiros nem agendador | Envio após commit (`SPEC-DEC-08`); logo em disco; `@Scheduled` |
-| Contratos públicos | Campos em inglês; `RespostaErro(message, code, details)`; papéis devolvidos em minúsculas; há dois pontos de CORS (`ConfiguracaoCors` e `ConfiguracaoSeguranca`) | Tradução, CSRF, `401`, `Retry-After` exposto | `SPEC-DEC-10`, `SPEC-DEC-11` |
-| APIs | `/api/v1/autenticacao/**`, `/api/v1/usuarios/**` | Não existe `/api/v1/eventos` | `SPEC-API-01` a `SPEC-API-13` |
-| Banco de dados | H2 por padrão; `V1` única, só autenticação, em `public`; nomes obrigatórios | Sem schemas nem tabelas de evento | `SPEC-DEC-09`, `SPEC-DAD-01` a `04` |
-| Testes existentes | `AutenticacaoControladorIT`, `ExecutorBootstrapAdminIT`, `EventRequestMigrationIT`, `EventRequestMigrationPostgresIT` (obsoletos), `ModelosEmailTest`; perfil de teste em H2 | Sem Failsafe; sem testes de domínio | `SPEC-TST-01` a `12` |
-| Riscos | Filtro JWT próprio e sessão sem estado; credencial SMTP no `application.yml` | CSRF pode trocar o token a cada pedido; `@Sql` dos testes usa tabela sem schema | `SPEC-RSK-01` a `09` |
-
-### 2.4. Questões em aberto do plano
-
-A SPEC não respondia a estes pontos. Decisões humanas recebidas (2026-12-26) e registadas abaixo; a SPEC ainda não foi atualizada.
-
-| ID | Questão | Decisão humana | Bloqueia |
-| :--- | :--- | :--- | :--- |
-| PLN-QA-01 | `SPEC-DEC-10` não traduz os códigos `UNAUTHORIZED` e `FORBIDDEN`, emitidos hoje por `ManipuladorExcecoesGlobal` | **Resolvida:** traduzir para códigos em português, conforme `SPEC-DEC-10` (mapear) | S03 |
-| PLN-QA-02 | `SPEC-DEC-10` não cobre o campo `coOrganizerLinked` de `RespostaRegistro` | **Resolvida:** remover `coOrganizerLinked` do contrato de `RespostaRegistro` | S04 |
-| PLN-QA-03 | `SPEC-DEC-10` não diz se a chave `message` das respostas de sucesso de autenticação muda | **Resolvida:** traduzir `message` para `mensagem` nas respostas de sucesso de autenticação | S04 |
-| PLN-QA-04 | Caixa dos papéis no JSON: hoje minúsculas; a SPEC escreve `ORGANIZADOR` | **Resolvida:** papéis em maiúsculas (`ORGANIZADOR`), conforme a SPEC. Vale também para FE/S07 e FE/S08 | S04, FE/S07, FE/S08 |
-| PLN-QA-05 | Onde fica `ServicoLimiteTaxa`, usado por `modulo-autenticacao` e por `modulo-evento`, que só pode depender de `modulo-utilitario` | **Resolvida:** `ServicoLimiteTaxa` fica em `modulo-utilitario` | S06, S08 |
-| PLN-QA-06 | `SPEC-TST-12` diz "6ª falha" e "4º reenvio"; `SPEC-SEG-08` diz 5 falhas e 3 reenvios | **Resolvida:** valem os limites de `SPEC-SEG-08` (5 falhas de login em 15 min; 3 reenvios por hora, por IP). A 6ª tentativa de login e o 4º reenvio são os primeiros bloqueados. Divergência registrada na SPEC, a corrigir pelo dono | S06 |
-| PLN-QA-07 | Dois logins do mesmo usuário no mesmo segundo geravam o mesmo JWT e colidiam em `sessoes_usuario.hash_token` (500) | **Resolvida:** corrigir dentro do S06 (claim `jti` único em `ServicoJwt`) | S06 |
-| PLN-QA-09 | `SPEC-RNF-02` e `SPEC-API-01` exigem senha de 100 caracteres aceita com BCrypt, mas o BCrypt só aceita até 72 bytes (`IllegalArgumentException`, hoje 500). A política 8–100 de `ServicoRegistro` tem o mesmo problema | **Resolvida por decisão humana:** limitar a senha a 72 bytes na validação da criação rápida (mensagem `A senha deve ter no máximo 72 bytes (limite do BCrypt)`, erro `ERRO_VALIDACAO`, campo `senha`). **Desvio consciente de `SPEC-RNF-02`** (100 caracteres deixam de ser aceitos). Sem pré-hash e sem nova dependência. Registo do desvio para o dono da SPEC. `ServicoRegistro` (registro comum) continua com o mesmo problema: fora do escopo do S08 | S08 |
-| PLN-QA-08 | Coleção Postman com caminhos antigos (`/api/v1/auth/*`, `/api/v1/users/*`) e endpoints não implementados | **Pendente, adiada por decisão humana:** não atualizar agora; revisão à parte | Nenhum slice do back |
-
-### 2.5. Aprovações do usuário (2026-12-26)
-
-| Item | Decisão |
-| :--- | :--- |
-| Execução | Todos os slices, em sequência, um por vez, cada um validado antes do próximo, sem pedir confirmação entre eles |
-| Gate da SPEC | Secção 18 da SPEC segue aberta (decisão pendente). A implementação foi aprovada pelo usuário com a SPEC v0.6 em DRAFT |
-| PRD | Não aprovado (`PRD-QA-01`, `PRD-QA-02`). O usuário autorizou seguir com ele |
-| Migração | Reescrita da `V1` aprovada (SPEC-DEC-09 vs `RULES.md` §6), para os bancos de desenvolvimento |
-| Autenticação e segurança | Mudanças de autenticação e segurança previstas na SPEC aprovadas |
-| Plano | Atualização deste plano aprovada, incluindo as referências ao front (PLN-QA-04 aponta para FE/S07 e FE/S08) |
-| Condição de parada "PRD ou SPEC não aprovados" | Substituída por esta autorização. As demais condições da secção de parada continuam valendo |
-
----
+| Arquitetura atual | Monólito Maven: utilitario, autenticacao, evento, aplicacao. `modulo-evento` depende só de utilitario. Portas em `contrato` | Sem equipe, site, conteúdo ou inscrição; sem portas de conta de convidado e de notificação | Tudo no `modulo-evento`; adaptadores no autenticacao (SPEC-DEC-01) |
+| Componentes afetados | Posse só por `organizadorId` (`buscarDoOrganizador` em 5 serviços); `ChecklistPublicacao`; `ModalidadeInscricao.atualizar` só aumenta quantidade; `Evento` salvo com todas as colunas | Autorização por evento, lock, novos campos e regras | SPEC §6 "Alterado" |
+| Integrações | SMTP (`AdaptadorEnvioEmailSpring`, `@Async`, engole `MessagingException`); `OuvinteEmailVerificacao` em `AFTER_COMMIT`; logo em disco | E-mails de convite e inscrição; imagens; sanitizador | SPEC-DEC-08 a 10 |
+| Contratos públicos | Cookie `auth_token`; CSRF em toda escrita; `permitAll` de autenticação, `criacao-rapida`, saúde e logo; CORS expõe só `Retry-After`; `criacao-rapida` não coleta nome e sobrenome | Rotas públicas de site, convite, inscrição e imagem; `Content-Disposition`; links por fragmento; nome obrigatório | SPEC-SEG-01, SPEC-DEC-11, 15, SPEC-API-49 |
+| APIs | `/api/v1/eventos` (CRUD, checklist, publicação, encerramento, logo, administração), `/modalidades`, `/criacao-rapida`; JSON/UUID inválido dá `500` | SPEC-API-01 a 34 e 39 a 48 novas; 35 a 38 e 49 alteradas | SPEC §8 |
+| Banco de dados | Só `V1`; PostgreSQL padrão, H2 no perfil `local`; `ddl-auto: validate` | Colunas e tabelas de SPEC-DAD-01 a 11 | `V2` aditiva e portável (SPEC-DEC-13) |
+| Testes existentes | `*IT` em `modulo-aplicacao` (Autenticacao, CriacaoRapida, Evento, ExecutorBootstrapAdmin, MigracaoV1); unitários em evento (4), autenticacao (2) e utilitario (`ServicoLimiteTaxaTest`) | Sem cobertura das funções novas; testes de publicação vão quebrar na S17 e os de criação rápida na S37 | SPEC-TST-01 a 15 |
+| Pontos de risco | E-mail comparado com caixa (`RepositorioUsuarioJpa`); e-mail em MDC; credenciais padrão em `application.yml`; `IdentidadeUsuario` sem e-mail; `FiltroAutenticacaoJwt.hashToken` inacessível ao `modulo-evento` | SPEC-RSK-01 a 09; locks não comprovados em H2; concorrência exige Docker | Concorrência validada só em PostgreSQL; mitigar nos slices; parar se não for possível |
 
 ## 3. Ordem e dependências
 
-| ID | Resultado observável | Depende de | Fonte do contrato |
-| :--- | :--- | :--- | :--- |
-| S00 | Testes `*IT` executam e há linha de base registada | gate de aprovação; Docker ativo | `SPEC-QA-08`, `SPEC-DEC-06` |
-| S01 | Aplicação sobe em PostgreSQL com os dois schemas e as tabelas de evento | S00 | `SPEC-DEC-09` |
-| S02 | Utilizador não verificado faz login | S00 | `SPEC-DEC-02` |
-| S03 | Erros em `mensagem`/`codigo`/`detalhes` | S02; PLN-QA-01 | `SPEC-DEC-10` |
-| S04 | Campos e papéis de autenticação em português | S01, S03; PLN-QA-02, 03, 04 | `SPEC-DEC-10` |
-| S05 | CSRF obrigatório, `401` sem sessão, `Retry-After` exposto | S04 | `SPEC-DEC-11` |
-| S06 | Limites de login e reenvio | S05; PLN-QA-05 | `SPEC-SEG-08` |
-| S07 | Organizador cria, lista e consulta rascunhos | S01, S04, S05 | `SPEC-API-02`, `03`, `04b` |
-| S08 | Visitante cria conta e evento num pedido | S06, S07 | `SPEC-API-01` |
-| S09 | Organizador edita a configuração básica | S07 | `SPEC-API-05` |
-| S10 | Logo enviado e servido | S09 | `SPEC-API-06`, `06b` |
-| S11 | Modalidades geridas | S07 | `SPEC-API-07` |
-| S12 | Checklist e publicação | S08, S09, S10, S11 | `SPEC-API-04`, `08` |
-| S13 | Encerramento manual e automático | S12 | `SPEC-API-09`, `11` |
-| S14 | Administrador lista e exclui rascunhos vencidos | S07, S10, S11 | `SPEC-API-10`, `10b` |
-| S15 | Regressão completa e documentação | S13, S14 | `SPEC-TST-*` |
+Ordem cronológica: a numérica, exceto a S37, executada antes da S36. Só as dependências listadas são obrigatórias. Não há bloqueio por QA ou gap: a coluna "Decisões" indica as já resolvidas (SPEC §16, §3.3 abaixo) que o slice aplica.
 
----
+| ID | Resultado observável | Depende de | Decisões |
+| :--- | :--- | :--- | :--- |
+| S00 | Harness, baseline e gates registrados | — | — |
+| S01 | Schema `V2` aplicado | S00 | — |
+| S02 | Erros de entrada padronizados | S00 | — |
+| S03 | Autorização por evento | S01 | — |
+| S04 | Lock nas mutações do evento | S03 | G8 |
+| S05 | "Meus Eventos" com eventos de convidado | S01, S03 | — |
+| S06 | Convidar e listar equipe | S02, S04 | QA-03, 06, 17 |
+| S07 | E-mail de convite | S06 | G2, G5 |
+| S08 | Reenviar e revogar | S07 | QA-04, 05 |
+| S09 | Consultar convite pelo token | S02, S06 | QA-06 |
+| S10 | Ativar conta pelo convite | S05, S09 | QA-06 |
+| S11 | Aceitar convite logado | S05, S09 | QA-06 |
+| S12 | Período no rascunho (e uma vez em publicado sem período) | S02, S04 | QA-13, 20, G7 |
+| S13 | Prorrogação | S12 | QA-20, G7 |
+| S14 | Modalidades após publicar | S04 | — |
+| S15 | Endereço do site (e uma vez em publicado sem endereço) | S02, S04, S05 | QA-13, 14 |
+| S16 | Sugestão de endereço | S15 | — |
+| S17 | Publicação exige endereço e período | S12, S15 | QA-15, 16 |
+| S18 | Envio e leitura de imagens | S02, S03 | — |
+| S19 | Sanitizador | S00 | QA-18 |
+| S20 | CRUD de notícias | S18, S19 | G6 |
+| S21 | Publicar notícias | S20 | QA-10 |
+| S22 | CRUD de páginas | S18, S19 | G1, G6 |
+| S23 | Publicar e ordenar páginas | S22 | — |
+| S24 | Exclusão de rascunho limpa arquivos | S18 | — |
+| S25 | Site público: início | S12, S17, S23 | — |
+| S26 | Notícias e páginas públicas | S21, S25 | — |
+| S27 | Modalidades públicas | S14, S25 | QA-12 |
+| S28 | Prévia | S26, S27 | QA-11 |
+| S29 | Inscrição confirmada | S14, S25 | QA-02, 07, G4 |
+| S30 | E-mail de inscrição | S07, S29 | G5 |
+| S31 | E-mail repetido reenvia o link | S30 | QA-07 |
+| S32 | Limite por IP | S31 | QA-08, G3 |
+| S33 | Consulta da inscrição | S29 | — |
+| S34 | Lista de inscritos | S29 | — |
+| S35 | CSV | S34 | — |
+| S37 | Nome e sobrenome na criação rápida | S00 | QA-16 |
+| S36 | Fechamento e regressão | S01 a S35, S37 | — |
+
+### 3.1 SPEC-API → slice
+
+| API | Slice | API | Slice | API | Slice |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 01, 02 | S06 | 14–18 | S20 | 35 | S17 |
+| 03, 04 | S08 | 19, 20 | S21 | 36, 37 | S05 |
+| 05 | S09 | 21–25 | S22 | 38 (permissão) | S03 |
+| 06 | S10 | 26–28 | S23 | 38 (modalidades) | S14 |
+| 07 | S11 | 29, 39 | S18 | 40–42 | S26 |
+| 08, 09 | S12 | 30 | S25 | 43 | S27 |
+| 10 | S13 | 31 | S29 (completa em S31, S32) | 44–48 | S28 |
+| 11, 12 | S15 | 32 | S33 | 49 | S37 |
+| 13 | S16 | 33 / 34 | S34 / S35 | | |
+
+### 3.2 Cobertura (nenhum ID órfão)
+
+| Família | ID → slice(s) |
+| :--- | :--- |
+| SPEC-RF | 01 S06,S07; 02 S09,S10; 03 S11; 04 S03,S05; 05 S06,S08; 06 S06,S08,S10,S11; 07 S12,S13; 08 S14; 09 S15,S16; 10 S17; 11 S25; 12 S20,S21,S26; 13 S22,S23,S26; 14 S18; 15 S28; 16 S27; 17 S29; 18 S31; 19 S30; 20 S33; 21 S34; 22 S35; 23 S24; 24 S37; 25 S12,S15 |
+| SPEC-RN | 01 S03; 02 S03,S11; 03 S03,S08; 04 S06,S08; 05 S06; 06 S06,S08–S11; 07 S09–S11; 08 S06,S08; 09 S08; 10 S12,S13; 11 S12,S17; 12 S12,S13; 13 S17; 14 S25,S29; 15 S15,S17; 16 S15; 17 S15,S17; 18 S14; 19 S20–S23,S26,S28; 20 S22; 21 S25; 22 S05,S25; 23 S29; 24 S29,S31; 25 S29; 26 S29,S30; 27 S30; 28 S33; 29 S32; 30 S37; 31 S12,S15; 32 S12,S13; 33 S12,S13; 34 S20,S22 |
+| SPEC-RNF | 01 S12,S30,S35; 02 S19; 03 S06,S29; 04 S29; 05 S32; 06 S29,S34,S35; 07 S20,S22; 08 S36 |
+| SPEC-SEG | 01 S09,S10,S18,S25,S29,S33; 02 S03; 03 S09,S29,S36; 04 S32; 05 S06,S29,S33; 06 S07,S19,S30; 07 S18; 08 S35; 09 S29; 10 S25,S33–S35; 11 S06–S08,S10,S30,S36; 12 S31 |
+| SPEC-DAD | 01–11 schema em S01. Mapeamento: 01 S05,S12; 02 S03; 03 S14; 04 S15; 05 S15,S17; 06 S03,S06; 07 S29; 08 S20; 09 S22; 10 S18; 11 S06 |
+| SPEC-ERR | 01,02 S03; 03 S09–S11; 04 S11; 05 S06,S08,S10,S11; 06 S10; 07 S12,S13; 08 S12,S14,S15; 09 S15,S17; 10 S22; 11 S29; 12 S31; 13 S32; 14 S07,S30; 15 S33; 16 S18; 17 S25,S26; 18 S12,S13; 19 S12,S13 |
+| SPEC-TST | 01 S06–S11; 02 S03,S36; 03 S12,S13,S17; 04 S14; 05 S15–S17; 06 S25,S28; 07 S18–S23; 08 S29; 09 S31,S32; 10 S30,S33; 11 S34,S35; 12 S01,S24; 13 S02,S35,S36; 14 S04,S11,S12,S15; 15 S37 |
+| SPEC-DEC | 01 S07,S09; 02 S03; 03 S06; 04 S29–S31; 05 S29; 06 S04; 07 S15,S17; 08 S07,S30; 09 S19; 10 S18; 11 S07,S25,S33; 12 S32; 13 S01; 14 S10; 15 S02,S29,S35; 16 S12,S15 |
+
+### 3.3 Lacunas das fontes (todas resolvidas)
+
+| Gap | Resolução | Slice |
+| :--- | :--- | :--- |
+| G1 | Endereço de página: mesmo formato do endereço do evento, 1 a 60 (REF-RN-46) | S22 |
+| G2 | `enviado_em` é a data do último envio ou reenvio; a lista mostra também o aceite (REF-RN-47) | S06, S07 |
+| G3 | Requisição mal formada não conta no limite (REF-RN-48) | S32 |
+| G4 | Segredo de inscrição com padrão só em desenvolvimento, perfil `local` (REF-RN-49) | S29 |
+| G5 | Logs novos não guardam e-mail; SPEC-SEG-11 vale só para eles; o logging existente não é tocado (SPEC-RSK-11) | S07, S36 |
+| G6 | Limite de 100.000 medido no conteúdo sanitizado e gravado | S20, S22 |
+| G7 | Salvar período exige data de início do evento: `409 EVENTO_SEM_DATA_INICIO` (REF-RN-54) | S12, S13 |
+| G8 | Coberta por SPEC-TST-14 | S04 |
 
 ## 4. Contrato de cada slice
 
-Os caminhos usam estas abreviaturas:
-- `AUT/` = `modulo-autenticacao/src/main/java/com/econference/autenticacao/`
-- `UTL/` = `modulo-utilitario/src/main/java/com/econference/utilitario/`
-- `EVT/` = `modulo-evento/src/main/java/com/econference/evento/` (**proposto**; estrutura de `SPEC-DEC-07`)
-- `APP/` = `modulo-aplicacao/src/`
-- `IT/` = `modulo-aplicacao/src/test/java/com/econference/application/`
+**Vale para todos os slices**
+
+- **Comandos** (PowerShell, na raiz; `AGENTS.md`):
+  - **C1** `mvn -B -q clean test-compile`
+  - **C2** `mvn -B test`
+  - **C3** `mvn -B verify` (exige Docker; sem Docker, registrar "não validado" e não concluir)
+  - **C4** `mvn -B -DskipTests package`; `java -jar modulo-aplicacao\target\econference-modulo-aplicacao-0.0.1-SNAPSHOT.jar --spring.profiles.active=local`; `curl http://localhost:8080/api/v1/autenticacao/saude` (200; encerrar o processo pelo PID)
+  - `-pl modulo-aplicacao -Dit.test=...` (`docs-agents\testes.md`) não foi verificado e, sem `-am`, pode usar jars antigos. O gate é C3 completo.
+- **Prefixos:** `[EV]` `modulo-evento\src\main\java\com\econference\evento`; `[AU]` `modulo-autenticacao\src\main\java\com\econference\autenticacao`; `[UT]` `modulo-utilitario\src\main\java\com\econference\utilitario`; `[RES]` `modulo-aplicacao\src\main\resources`; `[IT]` `modulo-aplicacao\src\test\java\com\econference\application`; `[EVT]` `modulo-evento\src\test\java\com\econference\evento`.
+- **"Novo recurso"** (arquivos novos, apenas os necessários): controlador e DTOs em `[EV]\adaptador\entrada\web`; casos de uso e portas em `[EV]\aplicacao\porta`; serviço em `[EV]\aplicacao\servico`; entidade em `[EV]\dominio`; repositório em `[EV]\adaptador\saida\persistencia`; `*IT` novo em `[IT]`.
+- **Leitura:** buscar cada Source ID na SPEC e ler só a linha ou o bloco `### SPEC-DEC-xx`. Ler §8.1 em todo slice com API, e em §8.3 só os schemas citados.
+- **Rollback padrão:** reverter o commit do slice. A `V2` permanece (SPEC §14). Nunca apagar tabelas com inscrições.
+- **Continuidade:** registrar em `.harness\` arquivos alterados, nomes criados, comandos, resultados, o não validado e o próximo passo.
 
 ### S00 - Harness Engineering
 
-- **Objetivo:** tornar verificável tudo o que vem depois, sem mudar comportamento.
-- **Dependências:** gate de aprovação (cabeçalho); Docker ativo.
-- **Source IDs:**
-  - `SPEC:` `SPEC-DEC-06`, `SPEC-QA-02`, `SPEC-QA-08`, secção 11 (comandos)
-- **Fora de escopo:** qualquer código de produção.
+- **Objetivo:** preparar a verificação e registrar os gates, sem alterar código de produção.
+- **Dependências:** nenhuma.
+- **Source IDs:** `PRD:` §13, PRD-QA-01, 02. `SPEC:` §11, §18, SPEC-QA-09, 18, 19, SPEC-TST-12.
 - **Acceptance Criteria:**
-  - [ ] Os dois `EventRequest*IT` foram executados antes de qualquer alteração e o resultado foi registado.
-  - [ ] Se falharem, foram removidos; se passarem, o slice para (condição de parada).
-  - [ ] `mvn -B verify` executa `AutenticacaoControladorIT` e `ExecutorBootstrapAdminIT`, com o número de testes executados registado.
-  - [ ] A linha de base (testes que passam e falham) está no registo do slice.
-- **Validações:** `mvn -B -q clean test-compile`; `mvn -B verify`.
-- **Artefatos:** `APP/../pom.xml` (`modulo-aplicacao/pom.xml`, plugin Failsafe); os dois `IT/EventRequestMigration*IT.java` (remoção); `docs-agents/testes.md`; registo de linha de base no handoff.
-- **Rollback:** reverter o commit.
+  - [ ] Aprovação com condições do PRD e da SPEC e autorizações de SPEC-QA-18 registradas
+  - [ ] Aprovação deste plano registrada (sem ela, não iniciar a S01)
+  - [ ] Pendências antes do lançamento registradas (PRD-QA-01, SPEC-QA-09, 19)
+  - [ ] Baseline de C1 a C4 registrado, com falhas pré-existentes e disponibilidade do Docker
+  - [ ] Nenhum arquivo de produção alterado
+- **Validações:** C1, C2, C3, C4.
+- **Artefatos:** `.harness\` (novo; autorizado, fluxo AI-PDLC §4): evidências, handoff e decisões. Opcional, se a escrita de teste estiver autorizada: suporte de IT (novo, em `[IT]`) com usuário por papel e CSRF, a partir dos helpers de `[IT]\EventoControladorIT.java`, sem alterá-lo.
 
-### S01 - Banco em PostgreSQL com um schema por módulo
+### S01 - Schema V2
 
-- **Objetivo:** base de dados conforme a secção 7 da SPEC.
+- **Objetivo:** criar a migração aditiva com todo o modelo novo, sem mudar código nem contrato.
 - **Dependências:** S00.
-- **Source IDs:**
-  - `PRD:` `PRD-ESC-08`, `PRD-RES-01`
-  - `SPEC:` `SPEC-DEC-09`, `SPEC-DAD-01`, `02`, `03`, `04` (sem a parte dos papéis, que é do S04), `SPEC-TST-03`
-- **Fora de escopo:** entidades JPA de evento; renomear papéis; contratos.
+- **Source IDs:** `PRD:` PRD-ESC-01 a 14. `SPEC:` §7 (SPEC-DAD-01 a 11), SPEC-DEC-05, 07, 13, SPEC-TST-12.
 - **Acceptance Criteria:**
-  - [ ] A `V1` reescrita cria `autenticacao` e `evento` num banco vazio.
-  - [ ] `eventos` e `modalidades_inscricao` têm colunas, CHECKs, FKs e índices de `SPEC-DAD-01` a `03`.
-  - [ ] `primeiro_nome` e `sobrenome` aceitam nulo, no SQL e na entidade.
-  - [ ] O perfil padrão usa PostgreSQL e não há dependência nem configuração H2.
-  - [ ] Preço nulo em modalidade paga e quantidade zero são rejeitados pelo banco.
-- **Validações:** `mvn -B verify`; `docker compose down -v` (apaga só o banco local de desenvolvimento), `docker compose up -d`, subir o jar e consultar o health check.
-- **Arquivos candidatos:** `APP/main/resources/db/migration/V1__criar_schema_inicial.sql`; `APP/main/resources/application.yml`; `APP/test/resources/application-test.yml`; `modulo-aplicacao/pom.xml`; `AUT/dominio/{Usuario,SessaoUsuario,TokenVerificacaoEmail,TokenRedefinicaoSenha}.java`; `AUT/configuracao/ConfiguracaoSeguranca.java` (rota `/h2-console`); `IT/AutenticacaoControladorIT.java` (o `@Sql` precisa do schema); teste de migração novo em `IT/`; `docs-agents/database.md`, `docs-agents/configuração.md`, `AGENTS.md`, `README.md`.
-- **Rollback:** reverter o commit e recriar o banco local.
+  - [ ] Colunas, tabelas, `CHECK`, `UNIQUE`, FKs, cascatas e índices conforme §7
+  - [ ] Um `ALTER TABLE` por coluna; sem índice parcial; `VARCHAR(100000)`, não `TEXT`
+  - [ ] Aplica em PostgreSQL e H2; `V1` intacta; testes existentes passam
+  - [ ] Tabela de migrações de `docs-agents\database.md` atualizada
+- **Validações:** C1–C4; IT novo verifica tabelas, `vagas_ocupadas` e unicidades.
+- **Arquivos candidatos:** `[RES]\db\migration\V2__site_inscricao_equipe.sql` (novo); `[IT]` (IT de migração, novo; referência `MigracaoV1IT.java`); `[RES]\db\migration\V1__criar_schema_inicial.sql` (só leitura); `docs-agents\database.md`.
+- **Rollback:** a `V2` aplicada não é editada em ambiente real (criar versão nova). Recriar banco de desenvolvimento exige autorização.
 
-### S02 - Login sem bloqueio por e-mail não verificado
+### S02 - Erros de entrada padronizados
 
-- **Objetivo:** verificação deixa de impedir o acesso.
+- **Objetivo:** responder `400` a entrada malformada e permitir códigos novos com o status correto.
 - **Dependências:** S00.
-- **Source IDs:**
-  - `PRD:` `PRD-ESC-07`
-  - `SPEC:` `SPEC-DEC-02`, `SPEC-RN-12`, `SPEC-SEG-03`, `SPEC-TST-06` (parte de login)
-- **Fora de escopo:** checklist; tradução de contratos.
+- **Source IDs:** `PRD:` PRD-RNF-10. `SPEC:` SPEC-DEC-15, SPEC-RNF-08, §8.1, SPEC-TST-13.
 - **Acceptance Criteria:**
-  - [ ] Login de utilizador não verificado devolve `200` e o cookie `auth_token`.
-  - [ ] `isEnabled()` não depende de `emailVerificado`.
-  - [ ] `EMAIL_NOT_VERIFIED` deixa de ser emitido.
-  - [ ] Credenciais inválidas continuam a devolver `401`.
-- **Validações:** `mvn -B verify`.
-- **Arquivos candidatos:** `AUT/aplicacao/servico/ServicoAutenticacao.java`; `AUT/seguranca/PrincipalUsuarioAutenticado.java`; `AUT/aplicacao/excecao/EmailNaoVerificadoExcecao.java`; `AUT/configuracao/ManipuladorExcecoesAutenticacao.java`; `IT/AutenticacaoControladorIT.java`.
-- **Rollback:** reverter o commit.
+  - [ ] JSON malformado e parâmetro ou UUID inválido retornam `400 ERRO_VALIDACAO` (hoje `500`)
+  - [ ] É possível responder `400` com código próprio e `detalhes`, e `403` com código próprio
+  - [ ] Códigos existentes inalterados
+- **Validações:** C1–C4; IT em rota existente.
+- **Arquivos candidatos:** `[UT]\excecao\ManipuladorExcecoesGlobal.java`; exceções novas em `[UT]\excecao`; `[IT]` novo.
 
-### S03 - Envelope e códigos de erro em português
+### S03 - Autorização por evento
 
-- **Objetivo:** um único formato de erro traduzido.
-- **Dependências:** S02; PLN-QA-01 (resolvida: traduzir `UNAUTHORIZED` e `FORBIDDEN` para códigos em português, conforme `SPEC-DEC-10`).
-- **Source IDs:**
-  - `PRD:` `PRD-ESC-19`
-  - `SPEC:` `SPEC-DEC-10` (linhas "Erro" e "Códigos de erro"), `SPEC-RF-18`
-- **Fora de escopo:** campos de utilizador, requisições e papéis.
+- **Objetivo:** convidado `ACEITO` gere o evento; ações exclusivas continuam do principal.
+- **Dependências:** S01.
+- **Source IDs:** `PRD:` PRD-EPI-01, PRD-PER-01, 02. `SPEC:` SPEC-DEC-02, SPEC-RN-01 a 03, SPEC-SEG-02 e tabela de posse (§9), SPEC-API-38, SPEC-ERR-01, 02, SPEC-TST-02.
 - **Acceptance Criteria:**
-  - [ ] Toda resposta de erro tem `mensagem`, `codigo` e `detalhes`.
-  - [ ] Os códigos da tabela de `SPEC-DEC-10` substituem os atuais.
-  - [ ] Erros de validação listam os campos em `detalhes`.
-  - [ ] Há teste para erro de validação e para e-mail duplicado.
-- **Validações:** `mvn -B -q clean test-compile`; `mvn -B verify`.
-- **Arquivos candidatos:** `UTL/excecao/RespostaErro.java`; `UTL/excecao/ManipuladorExcecoesGlobal.java`; `AUT/configuracao/ManipuladorExcecoesAutenticacao.java`; `IT/AutenticacaoControladorIT.java`.
-- **Rollback:** reverter o commit.
+  - [ ] `ServicoAcessoEvento.exigirOrganizador/exigirPrincipal` consulta o banco, sem cache nem claim
+  - [ ] Convidado aceito: `GET`/`PUT` do evento, logo, modalidades e checklist
+  - [ ] Convidado em publicação e encerramento: `403 ACESSO_NEGADO`
+  - [ ] Pendente, revogado, estranho e administrador: `404`; revogação vale na requisição seguinte com o mesmo cookie
+  - [ ] Criar rascunho continua exigindo `ORGANIZADOR`; `EMAIL_VERIFICADO` continua sendo o do principal
+- **Validações:** C1–C4; IT semeia o convite por SQL.
+- **Arquivos candidatos:** `[EV]\aplicacao\servico\`: `ServicoEvento`, `ServicoModalidade`, `ServicoLogoEvento`, `ServicoChecklistPublicacao`, `ServicoEncerramentoEvento` (`.java`) e `ServicoAcessoEvento` (novo); entidade e repositório de `convites_organizador` (novos); `[EVT]\aplicacao\servico\ServicoChecklistPublicacaoTest.java`.
 
-### S04 - Campos e papéis de autenticação em português
+### S04 - Lock nas mutações do evento
 
-- **Objetivo:** contratos existentes conforme `SPEC-DEC-10`.
-- **Dependências:** S01, S03; PLN-QA-02, 03, 04 (resolvidas: remover `coOrganizerLinked`; `message` vira `mensagem` nas respostas de sucesso de autenticação; papéis em maiúsculas, inclusive FE/S07 e FE/S08).
-- **Source IDs:**
-  - `PRD:` `PRD-ESC-19`
-  - `SPEC:` `SPEC-DEC-10` (linhas "Usuário", "Requisições", "Resposta de registro", "Papéis"), `SPEC-API-04c`, `SPEC-API-04d`, `SPEC-DAD-04` (papéis), `SPEC-TST-10`
-- **Fora de escopo:** CSRF; convites de revisor e co-organizador (só os nomes dos campos mudam).
+- **Objetivo:** impedir que escrita concorrente sobrescreva status ou dados.
+- **Dependências:** S03.
+- **Source IDs:** `PRD:` PRD-RNF-04. `SPEC:` SPEC-DEC-06, SPEC-TST-14.
 - **Acceptance Criteria:**
-  - [ ] Requisições e respostas de `/autenticacao` e `/usuarios` usam os nomes da tabela.
-  - [ ] O enum é `PARTICIPANTE`, `ORGANIZADOR`, `REVISOR`, `ADMINISTRADOR`, inclusive no banco.
-  - [ ] O bootstrap cria o administrador com os papéis novos.
-  - [ ] Testes de `/registrar`, `/entrar`, `/sair` e `/eu` passam com os nomes novos.
-- **Validações:** `mvn -B verify`; `docs/postman/` revisto.
-- **Arquivos candidatos:** `AUT/dominio/PapelUsuario.java`; `AUT/adaptador/entrada/web/dto/**`; `AUT/adaptador/entrada/web/UsuarioControlador.java`; `AUT/controlador/AutenticacaoControlador.java`; `AUT/adaptador/saida/identidade/AdaptadorIdentidadeUsuarioAutenticacao.java`; `AUT/configuracao/ExecutorBootstrapAdmin.java`; `AUT/aplicacao/servico/ServicoRegistro.java`; `IT/*IT.java`; `docs/postman/`.
-- **Rollback:** reverter o commit e recriar o banco local.
+  - [ ] Publicar, encerrar, `PUT` do evento, logo e modalidades carregam o evento com `PESSIMISTIC_WRITE`
+  - [ ] Ordem: evento, depois modalidade; atualizações condicionais mantidas
+  - [ ] Teste concorrente em PostgreSQL: escrita atrasada não reverte `ENCERRADO` (SPEC-TST-14)
+  - [ ] Slices seguintes que mutam o evento (S06, S08, S10 a S13, S15) usam o mesmo carregamento
+- **Validações:** C1–C4.
+- **Arquivos candidatos:** `[EV]\aplicacao\porta\saida\PortaRepositorioEvento.java`; `[EV]\adaptador\saida\persistencia\RepositorioEventoJpa.java`, `AdaptadorRepositorioEvento.java`; `ServicoAcessoEvento` e os serviços da S03.
 
-### S05 - CSRF, 401 e CORS
+### S05 - "Meus Eventos" do convidado
 
-- **Objetivo:** proteger escritas e responder corretamente sem sessão.
-- **Dependências:** S04.
-- **Source IDs:**
-  - `PRD:` `PRD-ESC-20`, `PRD-RNF-04`
-  - `SPEC:` `SPEC-DEC-11`, `SPEC-RF-17`, `SPEC-API-13`, `SPEC-ERR-14`, `SPEC-TST-11`, `SPEC-RSK-08`
-- **Fora de escopo:** limites de tentativas.
+- **Objetivo:** listar eventos próprios e aceitos, com papel, endereço e tema.
+- **Dependências:** S01, S03.
+- **Source IDs:** `PRD:` PRD-JRN-01. `SPEC:` SPEC-RF-04, SPEC-RN-02, 22, SPEC-API-36, 37, SPEC-DAD-01, 04, §8.3 `EventoResposta`.
 - **Acceptance Criteria:**
-  - [ ] `GET /autenticacao/csrf` devolve `cabecalho` e `token`.
-  - [ ] Escrita sem token devolve `403 CSRF_INVALIDO`, também nos endpoints públicos.
-  - [ ] Duas escritas autenticadas seguidas com o mesmo token têm sucesso.
-  - [ ] Sem sessão, a resposta é `401 NAO_AUTENTICADO`.
-  - [ ] `Retry-After` é exposto pelo CORS efetivamente aplicado (há dois pontos de configuração).
-- **Validações:** `mvn -B verify`; health check.
-- **Arquivos candidatos:** `AUT/configuracao/ConfiguracaoSeguranca.java`; `AUT/controlador/AutenticacaoControlador.java`; `UTL/configuracao/ConfiguracaoCors.java`; `IT/AutenticacaoControladorIT.java`; `docs-agents/seguranca.md`.
-- **Rollback:** reverter o commit.
+  - [ ] `GET /eventos` inclui vínculo `ACEITO`, sem duplicar, com a paginação e ordenação atuais
+  - [ ] Pendente e revogado não aparecem
+  - [ ] Itens têm `enderecoSite` e `papelNoEvento`; `EventoResposta` tem também `temaSite` (`PADRAO`)
+- **Validações:** C1–C4; IT.
+- **Arquivos candidatos:** `[EV]\dominio\Evento.java`; `[EV]\aplicacao\servico\ServicoEvento.java`; porta, repositório e adaptador de evento (S04); `[EV]\adaptador\entrada\web\dto\mapeador\MapeadorEvento.java`, `dto\resposta\EventoResposta.java`, `EventoResumoResposta.java`.
 
-### S06 - Limites de login e de reenvio
+### S06 - Convidar e listar equipe
 
-- **Objetivo:** conter abuso nos endpoints existentes.
-- **Dependências:** S05; PLN-QA-05 (resolvida: `ServicoLimiteTaxa` em `modulo-utilitario`); PLN-QA-06 (resolvida: limites de `SPEC-SEG-08`); PLN-QA-07 (resolvida: `jti` no JWT).
-- **Source IDs:**
-  - `PRD:` `PRD-ESC-17`, `PRD-RSK-10`
-  - `SPEC:` `SPEC-SEG-08` (5 falhas de login e 3 reenvios), `SPEC-TST-12` (login e reenvio; divergência PLN-QA-06), `SPEC-RSK-07`
-- **Fora de escopo:** criação rápida (S08); cadastro e recuperação de senha (desvio registado).
+- **Objetivo:** o principal cria convite e consulta a equipe (envio do e-mail na S07).
+- **Dependências:** S02, S04.
+- **Source IDs:** `PRD:` PRD-ESC-01, 02, 19, PRD-JRN-01. `SPEC:` SPEC-RF-01, 05, 06, SPEC-RN-04 a 06, 08, SPEC-API-01, 02, SPEC-DEC-03, SPEC-DAD-06, 11, SPEC-SEG-05, 11, SPEC-ERR-05, SPEC-RNF-03, §8.3 `Convite`.
 - **Acceptance Criteria:**
-  - [ ] A 6ª tentativa de login em 15 minutos por IP, após 5 falhas, devolve `429 LIMITE_TENTATIVAS_EXCEDIDO` com `Retry-After`.
-  - [ ] Login com sucesso não conta.
-  - [ ] O 4º reenvio numa hora por IP devolve `429` (após 3 reenvios).
-  - [ ] `X-Forwarded-For` não altera o IP considerado.
-  - [ ] Dois logins do mesmo usuário no mesmo segundo geram tokens distintos (PLN-QA-07).
-- **Validações:** `mvn -B verify`, com relógio controlado nos testes do limite.
-- **Arquivos candidatos:** `ServicoLimiteTaxa` (novo; módulo conforme PLN-QA-05); `AUT/controlador/AutenticacaoControlador.java`; teste novo em `IT/`.
-- **Rollback:** reverter o commit.
+  - [ ] `201 Convite`; e-mail minúsculo; 32 bytes `SecureRandom`, gravado só o SHA-256; prazo de 7 dias
+  - [ ] `409 CONVITE_JA_ATIVO` (inclusive em corrida), `CONVITE_PROPRIO_EMAIL`, `EVENTO_ENCERRADO`
+  - [ ] Convite `EXPIRADO` ou `REVOGADO` é reutilizado, com datas novas e `aceitoEm`, `revogadoEm` e usuário limpos; sem limite de convites
+  - [ ] Lista por `convidadoEm` desc, com `enviadoEm` e `aceitoEm`; `EXPIRADO` derivado por prazo ou evento encerrado; convidado `403`, não membro `404`
+  - [ ] Auditoria `CONVIDADO`; evento de aplicação publicado; token fora de log e resposta
+- **Validações:** C1–C4; SPEC-TST-01 (parte), com `Clock`.
+- **Arquivos candidatos:** novo recurso de equipe e auditoria; entidade de convite (S03); `[UT]\contrato\PortaIdentidadeUsuario.java` (+`email`); `[AU]\adaptador\saida\identidade\AdaptadorIdentidadeUsuarioAutenticacao.java`; `ServicoChecklistPublicacaoTest.java` (construtor do record).
 
-### S07 - Módulo de evento: criar, listar e consultar pela gestão
+### S07 - E-mail de convite
 
-- **Objetivo:** primeiro fluxo de evento ponta a ponta, autenticado.
-- **Dependências:** S01, S04, S05.
-- **Source IDs:**
-  - `PRD:` `PRD-EPI-02`, `PRD-JRN-02`, `PRD-ESC-02`, `PRD-ESC-09`, `PRD-PER-02`
-  - `SPEC:` `SPEC-DEC-01`, `SPEC-DEC-05`, `SPEC-DEC-07`, `SPEC-RF-03`, `04`, `05` (só `GET`), `SPEC-API-02`, `03`, `04b`, schemas de resposta da secção 8, `SPEC-RN-01`, `09`, `15`, `SPEC-SEG-01`, `02`, `07`, `SPEC-TST-05` (parcial)
-- **Fora de escopo:** `PUT`, logo, modalidades, criação rápida.
+- **Objetivo:** enviar o link após o commit, sem desfazer o convite em caso de falha.
+- **Dependências:** S06.
+- **Source IDs:** `PRD:` PRD-ESC-01, PRD-DEP-02. `SPEC:` SPEC-RF-01, SPEC-DEC-01, 08, 11, SPEC-SEG-06, 11, SPEC-ERR-14, §12.
 - **Acceptance Criteria:**
-  - [ ] `modulo-evento` depende só de `modulo-utilitario`.
-  - [ ] `POST /eventos` cria `RASCUNHO` com `titulo` igual a `nome`; sem `ORGANIZADOR` devolve `403`.
-  - [ ] A lista traz só os eventos do dono, no formato paginado da secção 8.
-  - [ ] Outro utilizador, inclusive administrador, recebe `404`.
-  - [ ] O log `evento.rascunho.criado` sai com `origem` `GESTAO`.
-- **Validações:** `mvn -B verify`; health check.
-- **Arquivos candidatos:** `pom.xml`; `modulo-evento/pom.xml` (novo); `modulo-aplicacao/pom.xml`; `EVT/{dominio,aplicacao,adaptador}/**` (`ServicoEvento`, `ControladorEvento`, `RepositorioEvento`); `IT/` (teste novo); `docs-agents/arquitetura.md`.
-- **Rollback:** reverter o commit (as tabelas do S01 permanecem).
+  - [ ] `PortaNotificacaoEmail` síncrona, propagando inclusive `MailException`
+  - [ ] Ouvinte `@Async` + `AFTER_COMMIT` no `modulo-evento`
+  - [ ] Link `{app.email.base-url}/convite#token=...`; valores com `HtmlUtils.htmlEscape`
+  - [ ] Falha mantém o convite e o `enviadoEm`, com log `email_convite_falhou`; sucesso registra `convite_enviado`
+  - [ ] Sem e-mail ou token em log novo nem no MDC pelo adaptador novo; logging existente intocado
+- **Validações:** C1–C4; IT com a porta simulada; unitário do modelo.
+- **Arquivos candidatos:** `[UT]\contrato` (porta nova); `[AU]\adaptador\saida\email` (adaptador novo, `ModelosEmail.java`); `modulo-autenticacao\src\main\resources\templates\email` (modelo novo); ouvinte novo em `[EV]`; `modulo-autenticacao\src\test\java\com\econference\autenticacao\adaptador\saida\email\ModelosEmailTest.java`.
 
-### S08 - Criação rápida
+### S08 - Reenviar e revogar
 
-- **Objetivo:** conta, sessão e evento numa única transação.
-- **Dependências:** S06, S07.
-- **Source IDs:**
-  - `PRD:` `PRD-EPI-01`, `PRD-JRN-01`, `PRD-ESC-01`, `PRD-RSK-03`, `PRD-RSK-05`, `PRD-RSK-08`, `PRD-RNF-02`
-  - `SPEC:` `SPEC-RF-01`, `02`, `14`, `SPEC-API-01`, `SPEC-DEC-04`, `05`, `07`, `08`, `SPEC-RN-15` (e-mail), `SPEC-RNF-02`, `SPEC-SEG-04`, `05`, `SPEC-ERR-01`, `02`, `07`, `10`, `SPEC-TST-01`, `12` (criação)
-- **Fora de escopo:** telas; checklist.
-- **Acceptance Criteria:**
-  - [ ] `201` com cookie, conta `ORGANIZADOR` e `PARTICIPANTE` e evento `RASCUNHO`.
-  - [ ] Falha no evento não deixa conta nem sessão.
-  - [ ] E-mail existente, também em corrida, devolve `409 EMAIL_JA_CADASTRADO`, sem efeito.
-  - [ ] O e-mail é comparado e gravado em minúsculas.
-  - [ ] Cookie e e-mail de verificação só depois do commit.
-  - [ ] A 11ª tentativa numa hora por IP devolve `429`.
-  - [x] Senha com 8 e 100 caracteres é aceite; com 7 e 101 é rejeitada. **Desvio (PLN-QA-09, decisão humana):** a senha é limitada a 72 bytes (BCrypt); 100 caracteres são rejeitados com `ERRO_VALIDACAO`, conforme `SPEC-RNF-02` (desvio consciente).
-- **Validações:** `mvn -B verify`.
-- **Arquivos candidatos:** `UTL/contrato/{PortaCriacaoContaOrganizador,PortaEmissaoSessao}.java` (novos); adaptadores novos em `AUT/adaptador/saida/`; `AUT/aplicacao/servico/{ServicoRegistro,ServicoAutenticacao}.java`; `EVT/aplicacao/servico/ServicoCriacaoRapida.java` e `EVT/adaptador/entrada/web/ControladorCriacaoRapida.java` (novos); `AUT/configuracao/ConfiguracaoSeguranca.java`; `IT/`.
-- **Rollback:** reverter o commit.
-
-### S09 - Editar a configuração básica
-
-- **Objetivo:** `PUT /eventos/{id}`.
+- **Objetivo:** o principal renova ou encerra um acesso.
 - **Dependências:** S07.
-- **Source IDs:**
-  - `PRD:` `PRD-ESC-04`, `PRD-ESC-15`, `PRD-RNF-01`
-  - `SPEC:` `SPEC-RF-05`, `SPEC-API-05`, `SPEC-RN-04`, `07`, `10`, `15`, `SPEC-RNF-01`, `SPEC-ERR-04`, `05`, `12`, `SPEC-TST-04`, `09` (`PUT`)
-- **Fora de escopo:** logo.
+- **Source IDs:** `PRD:` PRD-ESC-02, PRD-JRN-02. `SPEC:` SPEC-RF-05, 06, SPEC-RN-03, 04, 06, 08, 09, SPEC-API-03, 04, SPEC-ERR-05, SPEC-TST-01.
 - **Acceptance Criteria:**
-  - [x] Substituição total: campo omitido ou `null` é limpo; `nome` e `tipo` são obrigatórios.
-  - [x] Limites de `SPEC-RN-15` aplicados.
-  - [x] Término anterior ou igual ao início é rejeitado.
-  - [x] 31/12 23:30 em São Paulo é gravado como `2027-01-01T02:30Z`.
-  - [x] `PUBLICADO` devolve `409 EVENTO_PUBLICADO_IMUTAVEL`; `ENCERRADO`, `409 EVENTO_ENCERRADO`.
-- **Validações:** `mvn -B verify`, com `Clock` fixo.
-- **Arquivos candidatos:** `EVT/aplicacao/servico/ServicoEvento.java`; `EVT/adaptador/entrada/web/**`; `EVT/dominio/**`; `IT/`.
-- **Rollback:** reverter o commit.
+  - [ ] Reenvio de `PENDENTE` ou `EXPIRADO` (evento não encerrado): token e prazo novos, `enviadoEm` atual, hash antigo some, e-mail, auditoria `REENVIADO`
+  - [ ] Revogar `PENDENTE`, `ACEITO` ou `EXPIRADO`, inclusive em encerrado; auditoria e log `convite_revogado`
+  - [ ] `409 CONVITE_SITUACAO_INVALIDA`; reenvio em encerrado `409 EVENTO_ENCERRADO`
+  - [ ] Revogado recebe `404` na requisição seguinte; a conta não muda
+  - [ ] O que o convidado criou permanece
+- **Validações:** C1–C4; IT.
+- **Arquivos candidatos:** controlador, serviço e entidade de equipe (S06).
 
-### S10 - Logo
+### S09 - Consultar convite
 
-- **Objetivo:** enviar e servir o logo.
-- **Dependências:** S09.
-- **Source IDs:**
-  - `PRD:` `PRD-ESC-14`
-  - `SPEC:` `SPEC-RF-07`, `16`, `SPEC-API-06`, `06b`, `SPEC-RNF-05`, `SPEC-SEG-06`, `SPEC-ERR-06`, `08`, `SPEC-TST-08`, `SPEC-RSK-04`
-- **Fora de escopo:** armazenamento partilhado.
+- **Objetivo:** informar publicamente a situação de um convite válido.
+- **Dependências:** S02, S06.
+- **Source IDs:** `PRD:` PRD-JRN-01, PRD-ESC-19. `SPEC:` SPEC-RF-02, SPEC-RN-06, 07, SPEC-API-05, SPEC-DEC-01, 03, 11, SPEC-SEG-01, 03, SPEC-ERR-03, SPEC-RSK-05.
 - **Acceptance Criteria:**
-  - [x] PNG, JPEG e WebP até 10 MB são aceites e substituem o anterior.
-  - [x] Tipo validado pelo conteúdo: executável renomeado devolve `400 LOGO_TIPO_INVALIDO`.
-  - [x] 10,1 MB devolve `413 LOGO_TAMANHO_EXCEDIDO`, não `500`.
-  - [x] O ficheiro é gravado com nome UUID no diretório configurado.
-  - [x] `GET` do logo é público e devolve o `Content-Type` da imagem.
-  - [x] `PUBLICADO` e `ENCERRADO` rejeitam o envio com `409`.
-- **Validações:** `mvn -B verify`.
-- **Arquivos candidatos:** `APP/main/resources/application.yml` (multipart e `app.evento.logo.diretorio`); `EVT/aplicacao/servico/ServicoArmazenamentoLogo.java` (novo); `EVT/adaptador/entrada/web/**`; `AUT/configuracao/ConfiguracaoSeguranca.java`; `IT/`.
-- **Rollback:** reverter o commit; apagar o diretório local de logos.
+  - [ ] `200 { nomeEvento, email, situacao, expiraEm, possuiConta }`, com `possuiConta` sem diferenciar maiúsculas
+  - [ ] Desconhecido, revogado, expirado ou substituído, e pendente de evento encerrado: `400 CONVITE_INVALIDO`
+  - [ ] Público, token só no corpo; sem CSRF `403`
+- **Validações:** C1–C4; IT.
+- **Arquivos candidatos:** novo controlador e serviço de convites; `[UT]\contrato` (`PortaContaConvidado`, nova); adaptador novo em `[AU]\adaptador\saida\identidade`; `[AU]\adaptador\saida\persistencia\RepositorioUsuarioJpa.java`; `[AU]\configuracao\ConfiguracaoSeguranca.java`.
 
-### S11 - Modalidades de inscrição
+### S10 - Ativar conta pelo convite
 
-- **Objetivo:** criar, listar e alterar modalidades.
-- **Dependências:** S07.
-- **Source IDs:**
-  - `PRD:` `PRD-EPI-04`, `PRD-ESC-05`, `PRD-ESC-11`, `PRD-ESC-16`, `PRD-RNF-03`
-  - `SPEC:` `SPEC-RF-08`, `SPEC-API-07`, `SPEC-DAD-02`, `SPEC-RN-05`, `06`, `13`, `14`, `15`, `SPEC-RNF-03`, `SPEC-ERR-05`, `12`, `SPEC-TST-07`, `09` (modalidades)
-- **Fora de escopo:** cobrança; `DELETE`.
+- **Objetivo:** convidado sem conta ativa o acesso e recebe sessão.
+- **Dependências:** S05, S09.
+- **Source IDs:** `PRD:` PRD-ESC-01, 19, PRD-JRN-01. `SPEC:` SPEC-RF-02, 06, SPEC-RN-06, SPEC-DEC-06, 14, SPEC-API-06, SPEC-ERR-03, 05, 06, SPEC-RSK-04, 05.
 - **Acceptance Criteria:**
-  - [x] Paga exige preço maior que zero; gratuita não tem preço.
-  - [x] `0.10 + 0.20` é lido como `0.30`.
-  - [x] Em `PUBLICADO`, criar e aumentar vagas funcionam; o resto devolve `409`.
-  - [x] Em `ENCERRADO`, toda escrita devolve `409`.
-  - [x] A listagem segue `ordem`.
-- **Validações:** `mvn -B verify`.
-- **Arquivos candidatos:** `EVT/aplicacao/servico/ServicoModalidade.java` (novo); `EVT/dominio/**`; `EVT/adaptador/**`; `IT/`.
-- **Rollback:** reverter o commit.
+  - [ ] Conta `PARTICIPANTE`, verificada, e-mail minúsculo; nomes 2–50; senha 8–100 e ≤72 bytes
+  - [ ] Conta, aceite, auditoria `ACEITO` e sessão na mesma transação; cookie após o commit; `201`
+  - [ ] `409 EMAIL_JA_CADASTRADO` (qualquer caixa) e `CONVITE_JA_ACEITO`; `400 CONVITE_INVALIDO`
+  - [ ] O evento aparece em `GET /eventos`; log `convite_aceito`
+  - [ ] Evento encerrado, manual ou automaticamente: `400 CONVITE_INVALIDO`, sem criar conta; evento carregado com lock
+- **Validações:** C1–C4; IT.
+- **Arquivos candidatos:** controlador e serviço de convites; `PortaContaConvidado` e adaptador; `ConfiguracaoSeguranca.java`. Referências: `ControladorCriacaoRapida.java`, `[AU]\adaptador\saida\identidade\AdaptadorEmissaoSessao.java`.
 
-### S12 - Checklist e publicação
+### S11 - Aceitar convite logado
 
-- **Objetivo:** publicar apenas eventos completos.
-- **Dependências:** S08, S09, S10, S11.
-- **Source IDs:**
-  - `PRD:` `PRD-EPI-03`, `PRD-EPI-06`, `PRD-JRN-03`, `PRD-JRN-04`, `PRD-ESC-06`, `PRD-ESC-07`
-  - `SPEC:` `SPEC-RF-06`, `09`, `13`, `SPEC-API-04`, `08`, `SPEC-DEC-03`, `07` (`emailVerificado`), `SPEC-RN-02`, `03`, `11`, `SPEC-ERR-03`, `09`, `SPEC-TST-02`, `06` (publicação)
-- **Fora de escopo:** encerramento; exibição pública.
+- **Objetivo:** quem já tem conta aceita o convite do próprio e-mail.
+- **Dependências:** S05, S09.
+- **Source IDs:** `PRD:` PRD-ESC-01, 19. `SPEC:` SPEC-RF-03, 06, SPEC-RN-02, 06, 07, SPEC-API-07, SPEC-DEC-06, SPEC-ERR-03 a 05, SPEC-TST-14.
 - **Acceptance Criteria:**
-  - [x] O checklist traz os códigos de `SPEC-RN-03`; `LOCAL` só em Presencial ou Híbrido.
-  - [x] Início antes de hoje, em São Paulo, reprova `DATA_INICIO`.
-  - [x] Publicar incompleto devolve `409 CHECKLIST_INCOMPLETO` com pendências em `detalhes`.
-  - [x] Publicação usa atualização condicional pelo status; republicar devolve `409 TRANSICAO_INVALIDA`.
-  - [x] Logs `evento.publicado` e `checklist.reprovado` sem dados pessoais.
-- **Validações:** `mvn -B verify`, com `Clock` fixo.
-- **Arquivos candidatos:** `UTL/contrato/PortaIdentidadeUsuario.java`; `AUT/adaptador/saida/identidade/AdaptadorIdentidadeUsuarioAutenticacao.java`; `EVT/aplicacao/servico/ServicoChecklistPublicacao.java` (novo); `EVT/adaptador/**`; `IT/`.
-- **Rollback:** reverter o commit.
+  - [ ] Mesmo e-mail (sem diferenciar caixa): `200 { eventoId, nomeEvento }`, auditoria e log
+  - [ ] Outra conta: `403 CONVITE_OUTRO_EMAIL`, convite segue `PENDENTE`
+  - [ ] Participante ganha acesso só a este evento, sem papel `ORGANIZADOR`
+  - [ ] `409 CONVITE_JA_ACEITO`; `400 CONVITE_INVALIDO`, inclusive pendente de evento encerrado
+  - [ ] Em PostgreSQL, aceite concorrente com encerramento não deixa vínculo aceito após encerrar
+- **Validações:** C1–C4; IT.
+- **Arquivos candidatos:** controlador e serviço de convites.
 
-### S13 - Encerramento manual e automático
+### S12 - Período no rascunho
 
-- **Objetivo:** levar `PUBLICADO` a `ENCERRADO`.
+- **Objetivo:** consultar e substituir início, término e prorrogação; evento publicado sem período grava uma única vez.
+- **Dependências:** S02, S04.
+- **Source IDs:** `PRD:` PRD-ESC-03, 18, 19, PRD-JRN-03, PRD-RNF-01. `SPEC:` SPEC-RF-07, 25, SPEC-RN-10 a 12, 31 a 33, SPEC-API-08, 09, SPEC-DEC-16, SPEC-RNF-01, SPEC-ERR-07, 08, 18, 19, SPEC-TST-14, §8.3 `Periodo`.
+- **Acceptance Criteria:**
+  - [ ] `GET` devolve `encerramentoEfetivo`; `PUT` substitui tudo, em `RASCUNHO`
+  - [ ] `PUBLICADO` sem período: `PUT` aceito uma vez, com `inicio` e `termino` obrigatórios; depois `409 EVENTO_PUBLICADO_IMUTAVEL`; duas gravações simultâneas, só uma vence
+  - [ ] `termino` exige `inicio`, `prorrogacao` exige `termino`; ordem estrita; fim `<=` início do evento
+  - [ ] Algum campo informado e evento sem data de início: `409 EVENTO_SEM_DATA_INICIO`
+  - [ ] Prorrogação não futura: `400 PRORROGACAO_NO_PASSADO`
+  - [ ] `400 PERIODO_INVALIDO` com `detalhes` por campo; `409 EVENTO_ENCERRADO`
+  - [ ] Instantes em UTC (fronteira de SPEC-RNF-01); convidado pode operar
+- **Validações:** C1–C4; unitário das fronteiras e IT (SPEC-TST-03).
+- **Arquivos candidatos:** `Evento.java`; recurso novo de período; `[EVT]\dominio` (teste novo).
+
+### S13 - Prorrogação
+
+- **Objetivo:** incluir ou adiar a prorrogação, inclusive em publicado.
 - **Dependências:** S12.
-- **Source IDs:**
-  - `PRD:` `PRD-EPI-05`, `PRD-ESC-10`
-  - `SPEC:` `SPEC-RF-10`, `11`, `SPEC-API-09`, `11`, `SPEC-RN-02`, `08`, `10`, `SPEC-ERR-09`, `11`, `12`, `SPEC-TST-04`, `SPEC-RSK-03`
+- **Source IDs:** `PRD:` PRD-ESC-04, 19. `SPEC:` SPEC-RF-07, SPEC-RN-10 a 12, 32, 33, SPEC-API-10, SPEC-ERR-07, 18, 19.
 - **Acceptance Criteria:**
-  - [x] Só `PUBLICADO` encerra; rascunho devolve `409 TRANSICAO_INVALIDA`.
-  - [x] A tarefa corre a cada 15 minutos (`app.evento.encerramento.cron`) e é idempotente.
-  - [x] Falha num evento não impede os restantes e gera `evento.encerramento.falha`.
-  - [x] Depois de encerrado, toda escrita devolve `409 EVENTO_ENCERRADO`.
-- **Validações:** `mvn -B verify`, com `Clock` fixo.
-- **Arquivos candidatos:** `EVT/aplicacao/servico/ServicoEncerramentoAutomatico.java` (novo); `EVT/configuracao/**` (`@EnableScheduling`); `EVT/adaptador/**`; `APP/main/resources/application.yml`; `IT/`.
-- **Rollback:** reverter o commit; eventos já encerrados localmente não voltam (recriar o banco).
+  - [ ] Vale em `RASCUNHO` e `PUBLICADO`; posterior ao término e `<=` início do evento
+  - [ ] Publicado: valor menor que o atual dá `409 PRORROGACAO_ANTECIPADA`; não há remoção
+  - [ ] Valor não futuro: `400 PRORROGACAO_NO_PASSADO` (checado antes da antecipação)
+  - [ ] Sem término gravado: `400 PERIODO_INVALIDO`; evento sem data de início: `409 EVENTO_SEM_DATA_INICIO`
+  - [ ] Encerrado: `409 EVENTO_ENCERRADO`
+- **Validações:** C1–C4; IT.
+- **Arquivos candidatos:** recurso de período (S12); `Evento.java`.
 
-### S14 - Exclusão de rascunhos vencidos pelo administrador
+### S14 - Modalidades após publicar
 
-- **Objetivo:** listar e excluir rascunhos com 30 dias ou mais, só pela API.
-- **Dependências:** S07, S10, S11.
-- **Source IDs:**
-  - `PRD:` `PRD-ESC-12`, `PRD-ESC-13`, `PRD-PER-05`
-  - `SPEC:` `SPEC-RF-12`, `15`, `SPEC-API-10`, `10b`, `SPEC-RN-02`, `09`, `SPEC-SEG-02`, `SPEC-ERR-09`, `13`, `SPEC-TST-05`
-- **Fora de escopo:** tarefa automática; tela.
+- **Objetivo:** criar, aumentar, desativar e reativar em publicado, expondo vagas ocupadas.
+- **Dependências:** S04.
+- **Source IDs:** `PRD:` PRD-ESC-05. `SPEC:` SPEC-RF-08, SPEC-RN-18, SPEC-DAD-03, SPEC-DEC-05 (mapeamento), SPEC-API-38, SPEC-ERR-08, SPEC-TST-04.
 - **Acceptance Criteria:**
-  - [x] Só `ADMINISTRADOR` acede; organizador recebe `403`.
-  - [x] A lista traz rascunhos com 30 dias ou mais, mais antigos primeiro.
-  - [x] Excluir rascunho com menos de 30 dias devolve `409 RASCUNHO_NAO_VENCIDO`.
-  - [x] A exclusão apaga registo, modalidades e ficheiro do logo, e gera `evento.rascunho.excluido`.
-- **Validações:** `mvn -B verify`, com `Clock` fixo.
-- **Arquivos candidatos:** `EVT/aplicacao/servico/ServicoEvento.java`; `EVT/adaptador/**`; `IT/`.
-- **Rollback:** reverter o commit; dados excluídos não são recuperáveis.
+  - [ ] Em publicado, `ativa` muda nos dois sentidos e `quantidade` aumenta
+  - [ ] Nome, tipo, preço, ordem e redução: `409 EVENTO_PUBLICADO_IMUTAVEL`; encerrado: `409 EVENTO_ENCERRADO`
+  - [ ] `vagasOcupadas` na resposta, `insertable=false, updatable=false`, preservado após `PUT`
+- **Validações:** C1–C4; IT.
+- **Arquivos candidatos:** `[EV]\dominio\ModalidadeInscricao.java`; `[EV]\adaptador\entrada\web\dto\resposta\ModalidadeResposta.java`; `dto\mapeador\MapeadorModalidade.java`; `[IT]\EventoControladorIT.java`.
 
-### S15 - Regressão e documentação
+### S15 - Endereço do site
 
-- **Objetivo:** demonstrar o conjunto e deixar a documentação correta.
-- **Dependências:** S13, S14.
-- **Source IDs:**
-  - `PRD:` `PRD-RNF-01` a `04`
-  - `SPEC:` `SPEC-TST-01` a `12`, `SPEC-RNF-04`, secções 12 e 14
-- **Fora de escopo:** funcionalidade nova; corrigir aqui só o que impeça um critério.
+- **Objetivo:** gravar o endereço no rascunho (ou uma única vez em publicado sem endereço) e consultar disponibilidade.
+- **Dependências:** S02, S04, S05.
+- **Source IDs:** `PRD:` PRD-ESC-06, 18, PRD-PRE-01. `SPEC:` SPEC-RF-09, 25, SPEC-RN-15 a 17, 31, SPEC-DEC-07, 16, SPEC-API-11, 12, SPEC-DAD-05, SPEC-ERR-08, 09, SPEC-TST-05, 14.
 - **Acceptance Criteria:**
-  - [x] `mvn -B verify` passa, sem testes ignorados.
-  - [x] Cada `SPEC-TST-*` aponta para um teste existente.
-  - [ ] 50 criações rápidas sequenciais locais têm p95 até 800 ms. **Não atendido:** p95 = 1480 ms (ver Registo S15); decisão humana pendente. `PRD-QA-01` continua pendente.
-  - [ ] `AGENTS.md`, `docs-agents/`, `README.md` e `docs/postman/` descrevem o estado final. **Parcial:** `README.md` corrigido (`mvn`, módulo `modulo-aplicacao`); `docs/postman/` adiada por PLN-QA-08.
-- **Validações:** `mvn -B verify`; arranque limpo com health check.
-- **Arquivos candidatos:** `IT/`; `AGENTS.md`; `docs-agents/`; `README.md`; `docs/postman/`.
+  - [ ] Trim e minúsculas antes de validar; formato de RN-15 (`400`); `null` limpa em rascunho
+  - [ ] Reservado `409 ENDERECO_RESERVADO`; já publicado `409 ENDERECO_INDISPONIVEL`; rascunhos podem repetir
+  - [ ] `PUBLICADO` sem endereço: grava e reserva na mesma transação (`INSERT` nativo), uma única vez; violação da PK `409 ENDERECO_INDISPONIVEL`
+  - [ ] `PUBLICADO` com endereço, ou `null` em publicado: `409 EVENTO_PUBLICADO_IMUTAVEL`; encerrado `409 EVENTO_ENCERRADO`
+  - [ ] Disponibilidade retorna `null`, `FORMATO_INVALIDO`, `RESERVADO` ou `EM_USO`; a reserva do próprio evento não conta
+  - [ ] Lista de reservados exatamente a de RN-16, com `assets`
+- **Validações:** C1–C4; unitário e IT.
+- **Arquivos candidatos:** `Evento.java`; recurso novo de site; regra de endereço em `[EV]\dominio` (nova); `enderecos_publicados` (repositório novo).
 
----
+### S16 - Sugestão de endereço
+
+- **Objetivo:** sugerir endereço válido a partir do nome, sem gravar.
+- **Dependências:** S15.
+- **Source IDs:** `PRD:` PRD-ESC-06. `SPEC:` SPEC-RF-09, SPEC-API-13.
+- **Acceptance Criteria:**
+  - [ ] Sem acentos, minúsculas, hifenizado, ≤60; `-evento` se curto
+  - [ ] Sufixo `-2`, `-3`… se reservado ou em uso; resultado atende RN-15
+- **Validações:** C1–C4; unitário.
+- **Arquivos candidatos:** serviço, controlador e regra da S15.
+
+### S17 - Publicação com endereço e período
+
+- **Objetivo:** checklist exige os dois itens e a publicação reserva o endereço.
+- **Dependências:** S12, S15.
+- **Source IDs:** `PRD:` PRD-ESC-15. `SPEC:` SPEC-RF-10, SPEC-RN-11, 13, 15, 17, SPEC-DEC-07, SPEC-DAD-05, SPEC-API-35, SPEC-ERR-09, SPEC-TST-03, 05.
+- **Acceptance Criteria:**
+  - [ ] Itens `ENDERECO_SITE` e `PERIODO_INSCRICAO`; formato da resposta inalterado; nenhum item de nome do organizador
+  - [ ] Mudar datas no rascunho faz o checklist reprovar
+  - [ ] Reserva pelo `INSERT` nativo da S15, na mesma transação (nunca `save`); violação da PK: `409 ENDERECO_INDISPONIVEL` e segue `RASCUNHO`
+  - [ ] Duas publicações paralelas do mesmo endereço: um `200`, um `409`
+  - [ ] Nenhum e-mail enviado aos demais
+  - [ ] Testes existentes de publicação ajustados
+- **Validações:** C1–C4.
+- **Arquivos candidatos:** `ChecklistPublicacao.java`; `ServicoChecklistPublicacao.java`; repositório de reserva (S15); `[EVT]\dominio\ChecklistPublicacaoTest.java`; `ServicoChecklistPublicacaoTest.java`; `EventoControladorIT.java`.
+- **Rollback:** reverter remove a exigência; reservas permanecem. Publicar em ambiente só junto com o front (SPEC §14).
+
+### S18 - Imagens
+
+- **Objetivo:** enviar imagem do evento e servi-la publicamente por UUID.
+- **Dependências:** S02, S03.
+- **Source IDs:** `PRD:` PRD-ESC-08. `SPEC:` SPEC-RF-14, SPEC-DEC-10, SPEC-API-29, 39, SPEC-DAD-10, SPEC-SEG-01, 07, SPEC-ERR-16.
+- **Acceptance Criteria:**
+  - [ ] PNG, JPEG ou WebP por magic bytes, ≤10 MB, nome UUID; `201 { id, url, tipoMidia, tamanho }`
+  - [ ] Falso PNG: `400 IMAGEM_TIPO_INVALIDO`; 10,1 MB: `413 IMAGEM_TAMANHO_EXCEDIDO`; logo mantém `LOGO_TAMANHO_EXCEDIDO`
+  - [ ] `GET /imagens/{id}` público em qualquer status, com `nosniff`; inexistente `404`
+  - [ ] `app.site.imagens.diretorio` / `SITE_IMAGENS_DIRETORIO`, padrão `./armazenamento/imagens`
+- **Validações:** C1–C4; IT, incluindo o `413` com servidor real se o MockMvc não reproduzir o limite multipart.
+- **Arquivos candidatos:** recurso novo de imagens; `ManipuladorExcecoesGlobal.java`; `ConfiguracaoSeguranca.java`; `[RES]\application.yml` (só o bloco `app.site`); `modulo-aplicacao\src\test\resources\application-test.yml`. Referência: `ServicoArmazenamentoLogo.java`.
+
+### S19 - Sanitizador
+
+- **Objetivo:** reduzir HTML ao subconjunto permitido.
+- **Dependências:** S00.
+- **Source IDs:** `PRD:` PRD-RNF-02. `SPEC:` SPEC-DEC-09, SPEC-RNF-02, SPEC-SEG-06, SPEC-TST-07.
+- **Acceptance Criteria:**
+  - [ ] OWASP Java HTML Sanitizer com versão fixa, só no `modulo-evento`
+  - [ ] Tags, atributos e protocolos exatamente os de SPEC-DEC-09
+  - [ ] Corpus de RNF-02 eliminado; `img` externa ou de outro evento removida
+- **Validações:** C1, C2 (unitário novo), C4.
+- **Arquivos candidatos:** `modulo-evento\pom.xml`; componente novo em `[EV]\aplicacao\servico`; teste novo em `[EVT]\aplicacao\servico`.
+- **Rollback:** remover componente e dependência.
+
+### S20 - CRUD de notícias
+
+- **Objetivo:** organizadores mantêm notícias em rascunho.
+- **Dependências:** S18, S19.
+- **Source IDs:** `PRD:` PRD-ESC-08, 19, PRD-RNF-09. `SPEC:` SPEC-RF-12, SPEC-RN-19, 34, SPEC-API-14 a 18, SPEC-DAD-08, SPEC-RNF-07, SPEC-DEC-15, §8.3 `NoticiaResumo`, `Noticia`.
+- **Acceptance Criteria:**
+  - [ ] Criar só com `titulo` e `conteudo` gera `RASCUNHO` sanitizado
+  - [ ] Título 1–200; conteúdo ≤100.000 medido após sanitizar; excesso, vazio após sanitizar ou capa de outro evento: `400`; nunca `500` por estouro
+  - [ ] `PUT` com `capaImagemId` nulo ou omitido mantém a capa; outro ID a troca
+  - [ ] Lista paginada por `criadoEm` desc; `PUT` mantém a situação; `DELETE` `204`
+  - [ ] Funciona em evento encerrado; busca sempre com `evento_id`; não membro `404`
+- **Validações:** C1–C4; IT.
+- **Arquivos candidatos:** novo recurso de notícias.
+
+### S21 - Publicar notícias
+
+- **Objetivo:** publicar e despublicar.
+- **Dependências:** S20.
+- **Source IDs:** `PRD:` PRD-ESC-08, PRD-MET-01. `SPEC:` SPEC-RF-12, SPEC-RN-19, SPEC-API-19, 20, §12.
+- **Acceptance Criteria:**
+  - [ ] Ambas idempotentes, inclusive em encerrado
+  - [ ] Log `noticia_publicada` com `eventoId`
+  - [ ] Republicar mantém o `publicadaEm` da primeira publicação
+- **Validações:** C1–C4; IT.
+- **Arquivos candidatos:** controlador, serviço e entidade de notícia.
+
+### S22 - CRUD de páginas
+
+- **Objetivo:** organizadores mantêm páginas com endereço e ordem.
+- **Dependências:** S18, S19.
+- **Source IDs:** `PRD:` PRD-ESC-08, 19. `SPEC:` SPEC-RF-13, SPEC-RN-19, 20, 34, SPEC-API-21 a 25, SPEC-DAD-09, SPEC-DEC-15, SPEC-ERR-10, SPEC-RNF-07.
+- **Acceptance Criteria:**
+  - [ ] Criar só com título e conteúdo: `RASCUNHO`, endereço do título (sufixo se repetido ou reservado; `pagina` se não sobrar caractere válido), ordem no fim
+  - [ ] Endereço informado: normalizado, 1–60, `a-z`, `0-9` e hífen sem pontas ou repetição (`400`); `409 ENDERECO_PAGINA_EM_USO`/`ENDERECO_PAGINA_RESERVADO`; `ordem` ≥0
+  - [ ] `PUT` sem `endereco`, `ordem` ou `capaImagemId` mantém; lista por `ordem`, `criadoEm`
+  - [ ] Mesmas regras de sanitização, limite, capa, encerrado e acesso da S20
+- **Validações:** C1–C4; IT.
+- **Arquivos candidatos:** novo recurso de páginas.
+
+### S23 - Publicar e ordenar páginas
+
+- **Objetivo:** controlar visibilidade e ordem do menu.
+- **Dependências:** S22.
+- **Source IDs:** `PRD:` PRD-ESC-08, PRD-MET-01. `SPEC:` SPEC-RF-13, SPEC-API-26 a 28, §12.
+- **Acceptance Criteria:**
+  - [ ] Publicar e despublicar retornam `200 Pagina`; log `pagina_publicada`
+  - [ ] Ordem exige todos os IDs do evento, sem repetição; senão `400`
+- **Validações:** C1–C4; IT.
+- **Arquivos candidatos:** controlador, serviço e repositório de páginas.
+
+### S24 - Exclusão de rascunho
+
+- **Objetivo:** excluir rascunho vencido sem deixar arquivos.
+- **Dependências:** S18.
+- **Source IDs:** `PRD:` PRD-ESC-08. `SPEC:` SPEC-RF-23, SPEC-DAD-11, SPEC-TST-12.
+- **Acceptance Criteria:**
+  - [ ] Convites, notícias, páginas e imagens removidos por cascata; arquivos de imagem e logo apagados
+  - [ ] Auditoria permanece
+- **Validações:** C1–C4; IT (semear por SQL).
+- **Arquivos candidatos:** `[EV]\aplicacao\servico\ServicoAdministracaoRascunhos.java`; armazenamento de imagens (S18); `[IT]`.
+
+### S25 - Site público: início
+
+- **Objetivo:** visitante vê o evento, o menu e a situação das inscrições.
+- **Dependências:** S12, S17, S23.
+- **Source IDs:** `PRD:` PRD-ESC-07, PRD-PER-04. `SPEC:` SPEC-RF-11, SPEC-RN-14, 21, 22, SPEC-API-30, SPEC-DEC-11, SPEC-SEG-01, 10, SPEC-ERR-17, §8.3 `Site`, `inscricao.situacao`.
+- **Acceptance Criteria:**
+  - [ ] Endereço sem diferenciar caixa; publicado e encerrado `200`; rascunho ou desconhecido `404`
+  - [ ] Cinco situações de inscrição, com `Clock`; sem período, `NAO_CONFIGURADAS`
+  - [ ] Só páginas `PUBLICADA` no menu; nada de equipe ou inscritos
+- **Validações:** C1–C4; IT (SPEC-TST-06).
+- **Arquivos candidatos:** recurso novo de site público; `ConfiguracaoSeguranca.java`.
+
+### S26 - Notícias e páginas públicas
+
+- **Objetivo:** ler o conteúdo publicado.
+- **Dependências:** S21, S25.
+- **Source IDs:** `PRD:` PRD-ESC-07, 08. `SPEC:` SPEC-RF-12, 13, SPEC-RN-19, SPEC-API-40 a 42, SPEC-ERR-17.
+- **Acceptance Criteria:**
+  - [ ] Notícias paginadas por `publicadaEm` desc, só `PUBLICADA`
+  - [ ] Rascunho, outro evento ou site não publicado: `404`
+- **Validações:** C1–C4; IT.
+- **Arquivos candidatos:** controlador e serviço públicos (S25); repositórios de notícias e páginas.
+
+### S27 - Modalidades públicas
+
+- **Objetivo:** listar modalidades ativas com disponibilidade.
+- **Dependências:** S14, S25.
+- **Source IDs:** `PRD:` PRD-ESC-10. `SPEC:` SPEC-RF-16, SPEC-API-43.
+- **Acceptance Criteria:**
+  - [ ] Só ativas, por `ordem`, com `id`, `nome`, `tipo`, `preco`, `disponibilidade`
+  - [ ] Apenas `DISPONIVEL`/`ESGOTADA`, sem quantidade restante
+- **Validações:** C1–C4; IT.
+- **Arquivos candidatos:** controlador e serviço públicos (S25).
+
+### S28 - Prévia
+
+- **Objetivo:** organizadores veem o site em qualquer status.
+- **Dependências:** S26, S27.
+- **Source IDs:** `PRD:` PRD-ESC-09. `SPEC:` SPEC-RF-15, SPEC-RN-19, SPEC-API-44 a 48, SPEC-SEG-02.
+- **Acceptance Criteria:**
+  - [ ] Mesmos formatos de API-30 e 40 a 43; `enderecoSite` pode ser `null`
+  - [ ] Só organizadores (não membro `404`); nenhum `POST`
+  - [ ] Só conteúdo `PUBLICADA`
+- **Validações:** C1–C4; IT.
+- **Arquivos candidatos:** controlador novo de prévia, reusando os serviços da S25 a S27.
+
+### S29 - Inscrição confirmada
+
+- **Objetivo:** inscrever sem login, sem exceder vagas.
+- **Dependências:** S14, S25.
+- **Source IDs:** `PRD:` PRD-ESC-10, 11, 16, PRD-RNF-04, 06. `SPEC:` SPEC-RF-17, SPEC-RN-14, 23 a 26, SPEC-DEC-04, 05, 11, 15, SPEC-API-31, SPEC-DAD-07, SPEC-SEG-01, 05, 09, SPEC-ERR-11, SPEC-RNF-03, 04, 06, SPEC-TST-08, §8.3 `InscricaoCriada`.
+- **Acceptance Criteria:**
+  - [ ] `201` sem token; `CONFIRMADA`, `cobrado=false`, `valor` se paga; nomes 2–50 sem controle
+  - [ ] `aceitePrivacidade` `false`: `400`; grava data e versão (`provisoria-1`, configurável), não grava IP
+  - [ ] Passos de SPEC-DEC-05; `409 INSCRICOES_NAO_ABERTAS` (também sem período), `INSCRICOES_ENCERRADAS`, `MODALIDADE_INDISPONIVEL`, `MODALIDADE_ESGOTADA`
+  - [ ] Duplicado: `409 EMAIL_JA_INSCRITO` como resultado, sem exceção na transação; violação da `UNIQUE` desfaz o incremento; mesmo e-mail vale em outro evento
+  - [ ] Período e existência de vaga no evento são checados antes do e-mail inscrito; o e-mail inscrito é checado antes da modalidade escolhida
+  - [ ] Semente + HMAC-SHA256; só hash e semente no banco; segredo com padrão fictício só em `application-local.yml`; nos demais perfis a aplicação não sobe sem ele
+  - [ ] 20 simultâneas, 1 vaga, PostgreSQL: um `201`, 19 esgotada, `vagas_ocupadas=1`; concorrência com encerramento e desativação correta
+  - [ ] Log `inscricao_confirmada` após commit; evento de aplicação publicado
+- **Validações:** C1–C4.
+- **Arquivos candidatos:** novo recurso de inscrição; `ConfiguracaoSeguranca.java`; `[RES]\application.yml`, `application-local.yml`; `application-test.yml`.
+- **Rollback:** reverter fecha a inscrição; dados permanecem.
+
+### S30 - E-mail de inscrição
+
+- **Objetivo:** enviar o link de acompanhamento e registrar o resultado.
+- **Dependências:** S07, S29.
+- **Source IDs:** `PRD:` PRD-ESC-11, 13, PRD-MET-03. `SPEC:` SPEC-RF-19, SPEC-RN-26, 27, SPEC-DEC-04, 08, 11, SPEC-SEG-05, 06, SPEC-RNF-01, SPEC-ERR-14, SPEC-TST-10, §12.
+- **Acceptance Criteria:**
+  - [ ] Envio só após commit; link `/inscricao#token=...` sobre `app.email.base-url`
+  - [ ] Modalidade paga informa que não houve cobrança; datas em São Paulo; nome escapado
+  - [ ] Sucesso grava `email_enviado_em` e `email_inscricao_enviado`; falha mantém a inscrição e registra `email_inscricao_falhou`
+  - [ ] Nenhum token nem e-mail em log novo
+- **Validações:** C1–C4; IT com porta simulada.
+- **Arquivos candidatos:** porta, adaptador, `ModelosEmail.java` e ouvinte da S07; modelo HTML novo; serviço de inscrição.
+
+### S31 - E-mail repetido
+
+- **Objetivo:** repetir a inscrição reenvia o mesmo link.
+- **Dependências:** S30.
+- **Source IDs:** `PRD:` PRD-ESC-12, PRD-RSK-05, 06. `SPEC:` SPEC-RF-18, SPEC-RN-24, SPEC-DEC-04, 08, SPEC-SEG-12, SPEC-ERR-12, SPEC-TST-09.
+- **Acceptance Criteria:**
+  - [ ] `409 EMAIL_JA_INSCRITO` (mensagem de §8.3), link idêntico, sem linha nem vaga nova, em qualquer caixa
+  - [ ] Corrida do mesmo e-mail na última vaga responde já inscrito, não esgotada
+  - [ ] Não reenvia com inscrições fechadas, evento encerrado ou evento sem nenhuma vaga; sem limite próprio de reenvio
+- **Validações:** C1–C4; IT.
+- **Arquivos candidatos:** serviço de inscrição e ouvinte.
+
+### S32 - Limite por IP
+
+- **Objetivo:** bloquear a 101ª tentativa em uma hora.
+- **Dependências:** S31.
+- **Source IDs:** `PRD:` PRD-RNF-05. `SPEC:` SPEC-RN-29, SPEC-DEC-12, SPEC-SEG-04, SPEC-RNF-05, SPEC-ERR-13, SPEC-RSK-01.
+- **Acceptance Criteria:**
+  - [ ] Chave `inscricao:{getRemoteAddr}`; verificar-e-registrar atômico
+  - [ ] Conta criadas, reenvios e recusadas (inclusive por validação de campo); JSON ou UUID malformado não conta
+  - [ ] Sem limite por destinatário
+  - [ ] `429 LIMITE_TENTATIVAS_EXCEDIDO` + `Retry-After`, também em paralelo; log `WARN`
+  - [ ] `X-Forwarded-For` não é confiado; `criacao-rapida` sem regressão
+- **Validações:** C1–C4; unitário e IT.
+- **Arquivos candidatos:** `[UT]\limite\ServicoLimiteTaxa.java`; `modulo-utilitario\src\test\java\com\econference\utilitario\limite\ServicoLimiteTaxaTest.java`; controlador de inscrição.
+
+### S33 - Consulta da inscrição
+
+- **Objetivo:** mostrar uma inscrição pelo token.
+- **Dependências:** S29.
+- **Source IDs:** `PRD:` PRD-ESC-13, PRD-JRN-06, PRD-RSK-07. `SPEC:` SPEC-RF-20, SPEC-RN-28, SPEC-API-32, SPEC-DEC-11, SPEC-SEG-01, 05, 10, SPEC-ERR-15, §8.3 `InscricaoDetalhe`.
+- **Acceptance Criteria:**
+  - [ ] Token no corpo, público, com CSRF; devolve só aquela inscrição
+  - [ ] Desconhecido: `404 NAO_ENCONTRADO`; token fora de URL e log
+- **Validações:** C1–C4; IT.
+- **Arquivos candidatos:** controlador e serviço de inscrição; `ConfiguracaoSeguranca.java`.
+
+### S34 - Lista de inscritos
+
+- **Objetivo:** organizadores veem os inscritos.
+- **Dependências:** S29.
+- **Source IDs:** `PRD:` PRD-ESC-14, PRD-JRN-07, PRD-RNF-06. `SPEC:` SPEC-RF-21, SPEC-API-33, SPEC-SEG-02, 10, §8.3 `Inscrito`.
+- **Acceptance Criteria:**
+  - [ ] Paginada (máx. 50), `inscritoEm` desc
+  - [ ] Principal e convidado veem; não membro `404`
+- **Validações:** C1–C4; IT.
+- **Arquivos candidatos:** recurso novo de inscritos; repositório de inscrição.
+
+### S35 - CSV
+
+- **Objetivo:** baixar todos os inscritos com segurança.
+- **Dependências:** S34.
+- **Source IDs:** `PRD:` PRD-ESC-14. `SPEC:` SPEC-RF-22, SPEC-API-34, SPEC-DEC-15, SPEC-SEG-08, 10, SPEC-RNF-01, SPEC-TST-11, 13.
+- **Acceptance Criteria:**
+  - [ ] BOM, `;`, CRLF, aspas; colunas, ordem, data e nome do arquivo conforme API-34
+  - [ ] Fórmulas neutralizadas conforme SPEC-DEC-15; sem inscritos, só cabeçalho
+  - [ ] CORS expõe `Content-Disposition` nos dois pontos, mantendo `Retry-After`
+  - [ ] Não membro `404`
+- **Validações:** C1–C4; IT.
+- **Arquivos candidatos:** controlador e serviço da S34; `ConfiguracaoSeguranca.java`; `[UT]\configuracao\ConfiguracaoCors.java`.
+
+### S37 - Nome e sobrenome na criação rápida
+
+- **Objetivo:** exigir e gravar nome e sobrenome do organizador em `POST /eventos/criacao-rapida`.
+- **Dependências:** S00. Executar antes da S36.
+- **Source IDs:** `PRD:` PRD-ESC-17, §10.1. `SPEC:` SPEC-RF-24, SPEC-RN-30, SPEC-API-49, SPEC-TST-15.
+- **Acceptance Criteria:**
+  - [ ] `primeiroNome` e `sobrenome` obrigatórios, 2–50 (mesma validação de `RequisicaoRegistro`)
+  - [ ] Ausente, vazio ou fora do tamanho: `400 ERRO_VALIDACAO` com o campo em `detalhes`, sem conta nem evento
+  - [ ] `201` grava os dois na conta e os devolve em `usuario`; cookie, limite de 10/h e `409 EMAIL_JA_CADASTRADO` inalterados
+  - [ ] Checklist e publicação inalterados (sem `NOME_ORGANIZADOR`); contas antigas sem nome não são alteradas
+  - [ ] Testes existentes de criação rápida enviam os campos novos; coleção Postman atualizada
+- **Validações:** C1–C4; IT.
+- **Arquivos candidatos:** `[UT]\contrato\PortaCriacaoContaOrganizador.java`; `[AU]\adaptador\saida\identidade\AdaptadorCriacaoContaOrganizador.java`; `[EV]\adaptador\entrada\web\ControladorCriacaoRapida.java`, `dto\requisicao\RequisicaoCriacaoRapida.java`; `[EV]\aplicacao\porta\entrada\CasoUsoCriacaoRapida.java`; `[EV]\aplicacao\servico\ServicoCriacaoRapida.java`; `[IT]\CriacaoRapidaControladorIT.java`; `docs\postman\econference.postman_collection.json`.
+- **Rollback:** reverter o commit. Publicar em ambiente só junto com o front (SPEC §14).
+
+### S36 - Fechamento
+
+- **Objetivo:** provar a regressão completa e documentar.
+- **Dependências:** S01 a S35, S37.
+- **Source IDs:** `PRD:` PRD-RNF-10, PRD-DEP-03, PRD-QA-01. `SPEC:` SPEC-RNF-08, SPEC-SEG-03, 11, SPEC-TST-02, 13, SPEC-RSK-10, 11, §12 a §15.
+- **Acceptance Criteria:**
+  - [ ] Matriz principal × convidado × revogado × estranho × admin em todas as rotas de gestão
+  - [ ] Escrita pública sem CSRF `403`; contratos em português; logs novos sem e-mail, nome ou token (logging existente intocado, SPEC-RSK-11)
+  - [ ] README, `docs-agents\`, `AGENTS.md` e Postman refletem rotas e variáveis novas
+  - [ ] PRD-QA-01, SPEC-QA-09 e 19 listados como pendências antes do lançamento; política provisória (SPEC-RSK-10, PRD-DEP-03) registrada como risco aceito, sem bloquear
+- **Validações:** C1–C4.
+- **Arquivos candidatos:** `[IT]` (matriz, novo); `README.md`; `AGENTS.md`; `docs-agents\database.md`, `seguranca.md`, `configuração.md`, `testes.md`, `arquitetura.md`; `docs\postman\econference.postman_collection.json`.
 
 ## Smart Zone
 
-| Limite | Regra |
-| :--- | :--- |
-| Uma janela | um slice |
-| Obrigatório | `RULES.md`, `AGENTS.md`, secção 2.1 e o contrato do slice |
-| `docs-agents/` | no máximo o documento indicado pelo router para a tarefa |
-| SPEC e PRD | só os Source IDs do slice (procurar pelo ID) |
-| Código | arquivos candidatos, o teste mais próximo e os chamadores diretos |
-| Ampliar leitura | só com ID ausente, divergência ou informação insuficiente |
-| Sinal de Dumb Zone | repetir tentativas sem progresso, reler o mesmo ficheiro, tocar módulos fora do slice: registar handoff e reabrir |
+- Um slice por janela nova, começando do zero.
+- Carregar: `RULES.md`, `AGENTS.md`, até 2 documentos de `docs-agents\`, §2 e o bloco do slice neste plano (mais o cabeçalho "Vale para todos" da §4).
+- SPEC: só os Source IDs (busca por ID). PRD: só os IDs citados. Nunca ler as fontes inteiras.
+- Código: os arquivos candidatos e suas dependências diretas; busca dirigida antes de abrir. Arquivos grandes (`EventoControladorIT.java`): ler por trecho.
+- Se precisar de mais de cerca de 12 arquivos de código, repetir tentativa sem progresso ou perder coerência: parar, registrar handoff e reabrir (`RULES.md` §11).
+- Não delegar edição coordenada de muitos arquivos a subagente sem checkpoint de build (`RULES.md` §10).
 
 ## Condições de parada
 
-Parar e pedir decisão humana quando:
-- o PRD ou a SPEC não estiverem aprovados;
-- o slice depender de um `PLN-QA-*` sem resposta;
-- os `EventRequest*IT` passarem no S00;
-- existir ambiente com dados reais (a `V1` deixa de poder ser reescrita);
-- o código contradisser a SPEC, ou um ID citado não existir;
-- for preciso dependência Maven, contrato ou alteração não descrita na SPEC;
-- Docker indisponível para um critério que o exija;
-- uma validação falhar e a causa estiver fora do slice.
+Parar e perguntar a um humano quando:
 
-Ao parar: registar o que foi feito, o que falta, a evidência e a pergunta.
+1. A aprovação do plano, do PRD ou da SPEC for revogada.
+2. O slice exigiria alterar módulo, contrato ou dependência além do autorizado em SPEC-QA-18.
+3. Surgir questão de produto não respondida pela SPEC ou pelo refinamento.
+4. Fontes divergem entre si ou do código, ou falta ID ou informação.
+5. É preciso dependência, contrato, CORS ou cookie além do previsto; excluir arquivos; editar `V1` ou uma `V2` já aplicada em ambiente real; recriar banco.
+6. Um segredo precisaria ser escrito no repositório ou exibido.
+7. Teste existente falha por motivo fora do slice, ou só passaria desabilitando teste, segurança ou Flyway.
+8. Docker indisponível em slice que exige C3: registrar e não declarar concluído.
 
 ## Definition of Done
 
-Um slice está concluído quando:
-- [ ] todos os seus Acceptance Criteria têm evidência observada;
-- [ ] `mvn -B -q clean test-compile` passa e as validações do slice foram executadas, com o número de testes;
-- [ ] a aplicação sobe e o health check responde, quando há mudança de runtime;
-- [ ] o diff só contém ficheiros do slice (desvios justificados) e nenhum segredo;
-- [ ] a documentação afetada foi atualizada;
-- [ ] o registo de continuidade lista ficheiros alterados, comandos, resultados, o que não foi validado e o próximo slice (`RULES.md` §8 e §12).
+**Por slice**
 
-## Registo de execução
+- [ ] Gates e dependências do slice resolvidos
+- [ ] Todos os Acceptance Criteria marcados, com evidência em `.harness\`
+- [ ] C1, C2 e C3 passam; em mudança de runtime, C4 responde 200
+- [ ] Diff restrito aos arquivos do slice; nenhum segredo; `RULES.md` §5.3 respeitado
+- [ ] Documentação diretamente afetada atualizada
+- [ ] Entrega lista arquivos, comandos, resultados, não validado e Source IDs (`caminho:linha`, `RULES.md` §4)
 
-### S00 - Harness Engineering (2026-12-26)
+**Da entrega**
 
-- **Linha de base antes da alteração:** `EventRequestMigrationIT` e `EventRequestMigrationPostgresIT` falharam (3 casos: 2 falhas, 1 erro). Conforme SPEC-DEC-06, foram removidos. Não houve condição de parada.
-- **Ficheiros alterados:** `modulo-aplicacao/pom.xml` (Failsafe com `integration-test` e `verify`); removidos `modulo-aplicacao/src/test/java/com/econference/application/EventRequestMigrationIT.java` e `EventRequestMigrationPostgresIT.java`; `docs-agents/testes.md`; este registo.
-- **Validações:**
-  - `mvn -B -q clean test-compile`: passou.
-  - `mvn -B verify` (Docker ativo): passou. Surefire: 2 testes (`ModelosEmailTest`). Failsafe: 7 testes (`AutenticacaoControladorIT` 6, `ExecutorBootstrapAdminIT` 1).
-- **Não validado:** nenhum.
-- **Próximo slice:** S01.
-
-### S01 - PostgreSQL + schemas (2026-12-26)
-
-- **Ficheiros alterados:** `V1__criar_schema_inicial.sql` (reescrita: schemas `autenticacao` e `evento`, `evento.eventos`, `evento.modalidades_inscricao`, índices SPEC-DAD-03; `primeiro_nome` e `sobrenome` anuláveis); entidades `Usuario`, `SessaoUsuario`, `TokenVerificacaoEmail`, `TokenRedefinicaoSenha` (schema `autenticacao`); `application.yml` (PostgreSQL padrão, `spring.flyway.schemas`, perfil `postgres` removido por fundir ao padrão, console H2 removido); `application-test.yml` (Testcontainers); `modulo-aplicacao/pom.xml` (dependência H2 removida); `ConfiguracaoSeguranca.java` (`/h2-console/**` removido); `AutenticacaoControladorIT.java` (`@Sql` com schema); novo `MigracaoV1IT.java`; `docs-agents/database.md`, `docs-agents/testes.md`, `AGENTS.md`, `README.md`.
-- **Operação:** `docker compose down -v` e `docker compose up -d` (banco local de desenvolvimento recriado, pois o volume antigo tinha o histórico Flyway da V1 antiga).
-- **Validações:**
-  - `mvn -B -q clean test-compile`: passou.
-  - `mvn -B verify` (Docker ativo): passou. Surefire: 2 testes. Failsafe: 10 testes (`AutenticacaoControladorIT` 6, `ExecutorBootstrapAdminIT` 1, `MigracaoV1IT` 3).
-  - `mvn -B -DskipTests package` e execução do jar contra o PostgreSQL: `GET /api/v1/autenticacao/saude` retornou 200 `{"status":"up","module":"autenticacao"}`.
-- **Não validado:** nenhum.
-- **Próximo slice:** S02.
-
-### S02 - Login sem bloqueio por e-mail não verificado (2026-12-26)
-
-- **Ficheiros alterados:** `ServicoAutenticacao.java` (bloqueio removido); `PrincipalUsuarioAutenticado.java` (`isEnabled()` retorna `true`); `ManipuladorExcecoesAutenticacao.java` (handler de `EMAIL_NOT_VERIFIED` removido); removido `EmailNaoVerificadoExcecao.java`; `AutenticacaoControladorIT.java` (novo teste: não verificado recebe `200` com cookie).
-- **Validações:**
-  - `mvn -B verify` (Docker ativo): passou. Surefire: 2 testes. Failsafe: 11 testes (`AutenticacaoControladorIT` 7, `ExecutorBootstrapAdminIT` 1, `MigracaoV1IT` 3).
-- **Não validado:** nenhum.
-- **Próximo slice:** S03. PLN-QA-01 resolvida por decisão humana (ver 2.4).
-
-### S03 - Envelope e códigos de erro em português (2026-12-26)
-
-- **Ficheiros alterados:** `RespostaErro.java` (`mensagem`, `codigo`, `detalhes`); `ManipuladorExcecoesGlobal.java` (códigos traduzidos); `ManipuladorExcecoesAutenticacao.java` (`EMAIL_JA_CADASTRADO`, `TOKEN_INVALIDO`); `AutenticacaoControladorIT.java` (testes de validação, e-mail duplicado e credenciais inválidas).
-- **Mapeamento aplicado:** `NOT_FOUND`→`NAO_ENCONTRADO`; `VALIDATION_ERROR`→`ERRO_VALIDACAO`; `UNSUPPORTED_MEDIA_TYPE`→`TIPO_MIDIA_NAO_SUPORTADO`; `INTERNAL_ERROR`→`ERRO_INTERNO`; `EMAIL_ALREADY_EXISTS`→`EMAIL_JA_CADASTRADO`; `INVALID_TOKEN`→`TOKEN_INVALIDO`. PLN-QA-01: `UNAUTHORIZED`→`NAO_AUTENTICADO` (termo de SPEC-ERR-14); `FORBIDDEN`→`ACESSO_NEGADO` (**escolha da implementação, sem termo explícito na SPEC; confirmar**).
-- **Validações:**
-  - `mvn -B -q clean test-compile`: passou.
-  - `mvn -B verify` (Docker ativo): `BUILD SUCCESS`. Surefire: 2 testes. Failsafe: 14 testes (`AutenticacaoControladorIT` 10, `ExecutorBootstrapAdminIT` 1, `MigracaoV1IT` 3).
-- **Não validado:** nenhum.
-- **Próximo slice:** S04.
-
-### S04 - Campos e papéis de autenticação em português (2026-12-26)
-
-- **Ficheiros alterados:** DTOs de requisição (`RequisicaoRegistro`, `RequisicaoLogin`, `RequisicaoAlterarSenha`, `RequisicaoRedefinirSenha`, `RequisicaoAtualizarPerfil`) e de resposta (`RespostaUsuario`, `RespostaUsuarioPublico`, `RespostaLogin`, `RespostaRegistro`, `RespostaPapeis`); `PapelUsuario.java` (PARTICIPANTE, ORGANIZADOR, REVISOR, ADMINISTRADOR); `MapeadorUsuario`, `UsuarioControlador`, `AdaptadorIdentidadeUsuarioAutenticacao` (papéis em maiúsculas); `ServicoRegistro`, `CasoUsoRegistrarUsuario` (flag de coorganizador removida de `RespostaRegistro`); `AutenticacaoControlador` (`mensagem` nas respostas de sucesso); `ExecutorBootstrapAdmin`; `AutenticacaoControladorIT`, `ExecutorBootstrapAdminIT`; `docs/postman/econference.postman_collection.json` (campos, papéis, `mensagem`, códigos); `README.md` (papéis).
-- **Decisões aplicadas:** PLN-QA-02 (`coOrganizerLinked` removido), PLN-QA-03 (`mensagem` em sucesso de autenticação), PLN-QA-04 (papéis em maiúsculas). Mapeamento SPEC-DEC-10 aplicado a campos e a `usuarioId`/`revisorVinculado`/`emailVerificado`/`papeis`. Claim JWT `roles` e parâmetros internos da porta de identidade mantidos (não são contrato HTTP).
-- **Pendências registradas:** a coleção Postman ainda tem caminhos e endpoints que não correspondem às rotas reais (`/api/v1/auth/*`, `/api/v1/users/*`) e endpoints não implementados; só os contratos do S04 foram corrigidos. Requer revisão à parte.
-- **Ação operacional:** o banco de desenvolvimento deve ser recriado (`docker compose down -v`), pois linhas antigas de `autenticacao.papeis_usuario` contêm `ADMIN`/`PARTICIPANT`.
-- **Validações:**
-  - `mvn -B -q clean test-compile`: passou.
-  - `mvn -B verify` (Docker ativo, banco recriado): `BUILD SUCCESS`. Surefire: 2 testes. Failsafe: 14 testes (`AutenticacaoControladorIT` 10, `ExecutorBootstrapAdminIT` 1, `MigracaoV1IT` 3).
-  - JSON da coleção Postman: válido.
-- **Próximo slice:** S05.
-
-### S05 - CSRF obrigatório, 401 sem sessão, Retry-After exposto (2026-12-26)
-
-- **Ficheiros alterados:** `ConfiguracaoSeguranca` (CSRF por cookie `XSRF-TOKEN` com cabeçalho `X-XSRF-TOKEN`; entry point 401 `NAO_AUTENTICADO`; handler 403 `CSRF_INVALIDO` / `ACESSO_NEGADO`; `/csrf` público; `Retry-After` exposto no CORS); `ConfiguracaoCors` (módulo utilitário, `Retry-After` exposto); `AutenticacaoControlador` (`GET /api/v1/autenticacao/csrf`); `AutenticacaoControladorIT` (escritas com token; testes de CSRF 403, 401, CORS); `docs-agents/seguranca.md`.
-- **Decisões/observações:** `FORBIDDEN` mapeado para `ACESSO_NEGADO` por escolha de implementação (SPEC-DEC-10 não cobre o código; a validar). Duas autenticações do mesmo usuário no mesmo segundo geram o mesmo JWT e colidem em `sessoes_usuario.hash_token` (violação de unicidade, 500). Problema pré-existente, não corrigido por estar fora do escopo; requer decisão humana.
-- **Validações:**
-  - `mvn -B -q clean test-compile`: passou.
-  - `mvn -B verify` (Docker ativo): `BUILD SUCCESS`. Surefire: 2 testes. Failsafe: 19 testes (`AutenticacaoControladorIT` 15, `ExecutorBootstrapAdminIT` 1, `MigracaoV1IT` 3).
-- **Não validado:** health check em app em execução (coberto indiretamente pelos ITs).
-- **Próximo slice:** S06 (bloqueado até resolver a divergência SPEC-SEG-08 × plano: 5/3 × 6/4 tentativas).
-
-### S06 - Limites de login e de reenvio (2026-12-26)
-
-- **Ficheiros alterados:** `modulo-utilitario`: `limite/ServicoLimiteTaxa.java` (novo, janela deslizante em memória, relógio injetado), `excecao/LimiteTentativasExcedidoExcecao.java` (novo), `configuracao/ConfiguracaoRelogio.java` (novo, bean `Clock`), `excecao/ManipuladorExcecoesGlobal.java` (429 com `Retry-After` e `LIMITE_TENTATIVAS_EXCEDIDO`), teste `limite/ServicoLimiteTaxaTest.java` (novo). `modulo-autenticacao`: `controlador/AutenticacaoControlador.java` (limite de falhas em `/entrar` por IP, 5 falhas em 15 min; limite de reenvio em `/reenviar-verificacao`, 3 por hora; sucesso não conta), `seguranca/ServicoJwt.java` (claim `jti` UUID, PLN-QA-07), teste `seguranca/ServicoJwtTest.java` (novo). `modulo-aplicacao`: `AutenticacaoControladorIT.java` (testes de limite, sucesso não conta, `X-Forwarded-For` ignorado, logins simultâneos, reenvio).
-- **Decisões/observações:** limites de `SPEC-SEG-08` (PLN-QA-06); divergência com `SPEC-TST-12` registrada para correção na SPEC. IP considerado é `getRemoteAddr()` (sem confiança em `X-Forwarded-For`). Contador em memória (SPEC-RSK-07): reinício zera. Chaves não são removidas da memória (aceitável no MVP).
-- **Validações:**
-  - `mvn -B -q clean test-compile`: passou.
-  - `mvn -B verify` (Docker ativo): `BUILD SUCCESS`. Surefire: 6 testes (`ServicoLimiteTaxaTest` 3, `ModelosEmailTest` 2, `ServicoJwtTest` 1). Failsafe: 24 testes (`AutenticacaoControladorIT` 20, `ExecutorBootstrapAdminIT` 1, `MigracaoV1IT` 3).
-- **Pendências:** PLN-QA-08 (Postman) adiada por decisão humana.
-- **Próximo slice:** S07.
-
-### S07 - Módulo de evento: criar, listar e consultar pela gestão (2026-12-26)
-
-- **Ficheiros alterados:** `pom.xml` (módulo `modulo-evento` e `dependencyManagement`); `modulo-evento/pom.xml` (novo, depende só de `modulo-utilitario`); `modulo-aplicacao/pom.xml` (dependência em `modulo-evento`); `modulo-utilitario`: `contrato/PortaUsuarioAtual.java` (novo, contrato de identidade atual); `modulo-autenticacao`: `adaptador/saida/identidade/AdaptadorUsuarioAtualSeguranca.java` (novo, implementa o contrato a partir do `SecurityContext`); `modulo-evento` (novo): `dominio/` (`Evento`, `TipoEvento`, `FormatoEvento`, `StatusEvento`, `PaginaEventos`), `aplicacao/porta/entrada/` (`CasoUsoCriarRascunhoEvento`, `CasoUsoConsultarEventos`), `aplicacao/porta/saida/PortaRepositorioEvento.java`, `aplicacao/servico/ServicoEvento.java`, `adaptador/saida/persistencia/` (`AdaptadorRepositorioEvento`, `RepositorioEventoJpa`), `adaptador/entrada/web/` (`ControladorEvento`, DTOs de requisição e resposta, `MapeadorEvento`); `modulo-aplicacao/src/test/.../EventoControladorIT.java` (novo, 7 testes); `docs-agents/arquitetura.md` (módulo `modulo-evento`).
-- **Decisões/observações:** `modulo-evento` não importa Spring Security; a identidade chega pelo contrato `PortaUsuarioAtual` (utilitário), implementado em `modulo-autenticacao`. Esse contrato interno não está explicitamente na SPEC. A verificação de papel `ORGANIZADOR` é feita no serviço (403 `ACESSO_NEGADO`). `GET` por id e lista exigem só autenticação; o filtro por dono devolve `404` a qualquer outro utilizador, inclusive administrador (`SPEC-RN-09`). `logoUrl` só é preenchido quando há logo (S10). Sem migração nova (V1 já tem `evento.eventos`).
-- **Validações:**
-  - `mvn -B -q clean test-compile`: passou.
-  - `mvn -B verify` (Docker ativo): `BUILD SUCCESS`. Surefire: 6 testes. Failsafe: 31 testes (`AutenticacaoControladorIT` 20, `EventoControladorIT` 7, `ExecutorBootstrapAdminIT` 1, `MigracaoV1IT` 3). Health check não rodado separadamente; o contexto Spring sobe nos ITs.
-- **Próximo slice:** S08.
-
-### S08 - Criação rápida (2026-12-26)
-
-- **Ficheiros alterados:** `modulo-utilitario`: `contrato/PortaCriacaoContaOrganizador.java` (novo), `contrato/PortaEmissaoSessao.java` (novo); `modulo-autenticacao`: `aplicacao/evento/EmailVerificacaoSolicitado.java` (novo), `adaptador/saida/identidade/AdaptadorCriacaoContaOrganizador.java` (novo), `adaptador/saida/identidade/AdaptadorEmissaoSessao.java` (novo), `adaptador/saida/email/OuvinteEmailVerificacao.java` (novo, envio após commit), `configuracao/ConfiguracaoSeguranca.java` (`permitAll` de `/api/v1/eventos/criacao-rapida`); `modulo-evento` (novo): `aplicacao/porta/entrada/CasoUsoCriacaoRapida.java`, `aplicacao/servico/ServicoCriacaoRapida.java` (`@Transactional`), `adaptador/entrada/web/ControladorCriacaoRapida.java`, DTOs `RequisicaoCriacaoRapida` e `RespostaCriacaoRapida`; `modulo-aplicacao/src/test/.../CriacaoRapidaControladorIT.java` (novo, 6 testes).
-- **Decisões/observações:** portas `PortaCriacaoContaOrganizador` e `PortaEmissaoSessao` são contratos internos (SPEC-DEC-07), não nomeados na SPEC. Limite de 10 por hora por IP conta toda tentativa, antes da validação (SPEC-SEG-04); a validação é manual para não cair no 500 do `@Valid`. E-mail em minúsculas; duplicado (em qualquer caixa) devolve `409 EMAIL_JA_CADASTRADO`. Cookie e e-mail só após commit. **Desvio de `SPEC-RNF-02` (decisão humana, PLN-QA-09):** senha limitada a 72 bytes (BCrypt), com `ERRO_VALIDACAO` no campo `senha`; 100 caracteres ASCII são rejeitados. Login ainda não normaliza e-mail: conta criada em minúsculas exige login em minúsculas (lacuna a reportar).
-- **Validações:**
-  - `mvn -B -q clean test-compile`: passou.
-  - `mvn -B verify` (Docker ativo): `BUILD SUCCESS`. Failsafe: 37 testes (`AutenticacaoControladorIT` 20, `CriacaoRapidaControladorIT` 6, `EventoControladorIT` 7, `ExecutorBootstrapAdminIT` 1, `MigracaoV1IT` 3); unitários sem falhas.
-- **Próximo slice:** S09.
-
-### S09 - Editar a configuração básica (2026-12-26)
-
-- **Ficheiros alterados:** `modulo-utilitario`: `excecao/ConflitoNegocioExcecao.java` (novo; 409 com código, usado por SPEC-ERR-05/12), `excecao/ManipuladorExcecoesGlobal.java` (handler 409); `modulo-evento`: `dominio/ConfiguracaoBasicaEvento.java` (novo), `dominio/Evento.java` (`substituirConfiguracaoBasica`: status, datas, local), `aplicacao/porta/entrada/CasoUsoAtualizarEvento.java` (novo), `aplicacao/servico/ServicoEvento.java` (implementa o novo caso de uso), `adaptador/entrada/web/ControladorEvento.java` (`PUT /{eventoId}`), `adaptador/entrada/web/dto/requisicao/RequisicaoAtualizarEvento.java` (novo); `modulo-aplicacao/src/test/.../EventoControladorIT.java` (+4 testes).
-- **Decisões/observações:** substituição total (campo omitido ou `null` é limpo; `logo` não é alterado). Limites SPEC-RN-15 via Bean Validation (`400 ERRO_VALIDACAO`). Término ≤ início → 400. Presencial/Híbrido exige nome e endereço do local (SPEC-RN-04), validado no PUT. `PUBLICADO` → `409 EVENTO_PUBLICADO_IMUTAVEL`; `ENCERRADO` → `409 EVENTO_ENCERRADO`; outro dono/inexistente → `404`. Datas ISO-8601 com deslocamento gravadas em UTC (teste 31/12 23:30 São Paulo → `2027-01-01T02:30Z`). O teste usa instantes fixos, sem `Clock` injetado (a conversão não depende de "hoje"). Não foi adicionada validação de "data de início não no passado" (pertence à publicação, RN-03).
-- **Validações:**
-  - `mvn -B verify` (Docker ativo): `BUILD SUCCESS`. Failsafe: 41 testes no total; `EventoControladorIT` 11 (7 antigos + 4 novos).
-- **Próximo slice:** S10.
-
-### S10 - Logo (2026-12-26)
-
-- **Ficheiros alterados:** `modulo-utilitario`: `excecao/ArquivoInvalidoExcecao.java` (novo; 400 com código), `excecao/ManipuladorExcecoesGlobal.java` (handlers 400 `LOGO_TIPO_INVALIDO` e 413 `LOGO_TAMANHO_EXCEDIDO`); `modulo-autenticacao`: `configuracao/ConfiguracaoSeguranca.java` (`GET /api/v1/eventos/*/logo` público); `modulo-evento`: `dominio/Evento.java` (`verificarEditavel`, `definirLogo`), `aplicacao/porta/entrada/CasoUsoEnviarLogoEvento.java` (novo), `aplicacao/porta/entrada/CasoUsoObterLogoEvento.java` (novo), `aplicacao/porta/saida/PortaRepositorioEvento.java` e `adaptador/saida/persistencia/AdaptadorRepositorioEvento.java` (`buscarPorId`), `aplicacao/servico/ServicoArmazenamentoLogo.java` (novo; magic bytes, nome UUID, leitura e remoção), `aplicacao/servico/ServicoLogoEvento.java` (novo), `adaptador/entrada/web/ControladorEvento.java` (`POST` e `GET /{eventoId}/logo`); `modulo-aplicacao`: `src/main/resources/application.yml` (multipart 10 MB/11 MB; `app.evento.logo.diretorio`), `src/test/resources/application-test.yml` (diretório em `target/`), `src/test/.../EventoControladorIT.java` (+4 testes); `.gitignore` (`armazenamento/`).
-- **Decisões/observações:** a checagem de 10 MB também é feita no controlador (`MaxUploadSizeExceededException`), porque o `MockMvc` não aplica os limites de multipart do servidor. Estado `PUBLICADO`/`ENCERRADO` é verificado antes de gravar o arquivo, para não deixar órfãos. Logo anterior é removido após gravar o novo. `POST` devolve `EventoResposta` (contém `logoUrl`). Arquivo sem conteúdo devolve `400 ERRO_VALIDACAO`. Armazenamento local (SPEC-RSK-04) e armazenamento partilhado fora de escopo.
-- **Validações:**
-  - `mvn -B clean verify` (Docker ativo): `BUILD SUCCESS`. Surefire: 9 unitários; Failsafe: 45 testes no total; `EventoControladorIT` 15 (11 + 4 novos de logo).
-- **Próximo slice:** S11.
-
-### S11 - Modalidades de inscrição (2026-12-26)
-
-- **Ficheiros alterados:** `modulo-evento`: `dominio/TipoModalidade.java` (novo), `dominio/DadosModalidade.java` (novo; regras de preço e escala), `dominio/ModalidadeInscricao.java` (novo; `@Entity`, regras de edição publicada), `dominio/Evento.java` (`verificarModalidadeCriavel`, `verificarModalidadeAlteravel`, `isPublicado`), `aplicacao/porta/entrada/CasoUsoGerenciarModalidades.java` (novo), `aplicacao/porta/saida/PortaRepositorioModalidade.java` (novo), `aplicacao/servico/ServicoModalidade.java` (novo), `adaptador/saida/persistencia/RepositorioModalidadeJpa.java` e `AdaptadorRepositorioModalidade.java` (novos), `adaptador/entrada/web/ControladorModalidade.java` (novo; GET/POST/PUT `/api/v1/eventos/{eventoId}/modalidades`), `adaptador/entrada/web/dto/requisicao/RequisicaoModalidade.java`, `dto/resposta/ModalidadeResposta.java`, `dto/mapeador/MapeadorModalidade.java` (novos); `src/test/java/com/econference/evento/dominio/DadosModalidadeTest.java` (novo; unitário); `modulo-aplicacao/src/test/.../EventoControladorIT.java` (+7 testes).
-- **Decisões/observações:** em `PUBLICADO`, `POST` com `ativa=false` → `409 EVENTO_PUBLICADO_IMUTAVEL` (SPEC-RN-13 cita criar modalidade ativa); `PUT` em `PUBLICADO` só aceita aumento de quantidade. `ENCERRADO` → `409 EVENTO_ENCERRADO` em toda escrita. Preço com mais de 2 casas decimais → `400` (não arredonda). `ativa` omitido = `true`. `GET` devolve também as inativas, ordenadas por `ordem` e `criadoEm`. Não há `DELETE` (fora de escopo). Sem cobrança.
-- **Validações:**
-  - `mvn -B -q clean test-compile`: sem erros.
-  - `mvn -B clean verify` (Docker ativo): `BUILD SUCCESS`. Surefire: 9 unitários; Failsafe: 52 testes no total; `EventoControladorIT` 22.
-- **Próximo slice:** S12.
-
-### S12 - Checklist e publicação (2026-12-26)
-
-- **Ficheiros alterados:** `modulo-utilitario`: `contrato/PortaIdentidadeUsuario.java` (record `IdentidadeUsuario` com `emailVerificado`), `excecao/ConflitoNegocioExcecao.java` (`detalhes`), `excecao/ManipuladorExcecoesGlobal.java`. `modulo-autenticacao`: `adaptador/saida/identidade/AdaptadorIdentidadeUsuarioAutenticacao.java`. `modulo-evento`: `dominio/ChecklistPublicacao.java` (novo), `dominio/Evento.java` (`verificarPublicavel`), `aplicacao/porta/entrada/CasoUsoConsultarChecklistPublicacao.java` e `CasoUsoPublicarEvento.java` (novos), `aplicacao/servico/ServicoChecklistPublicacao.java` (novo), `aplicacao/porta/saida/PortaRepositorioEvento.java` (`publicarSeRascunho`), `adaptador/saida/persistencia/RepositorioEventoJpa.java` (update condicional) e `AdaptadorRepositorioEvento.java`, `adaptador/entrada/web/ControladorEvento.java` (`GET /{id}/checklist`, `POST /{id}/publicacao`), `dto/mapeador/MapeadorEvento.java`, `dto/resposta/ChecklistResposta.java` (novo). Testes: `src/test/.../dominio/ChecklistPublicacaoTest.java` (novo, 4 unitários); `modulo-aplicacao/src/test/.../EventoControladorIT.java` (+4 testes).
-- **Decisões/observações:** `LOCAL` aplica-se só a Presencial/Híbrido; `DATA_INICIO` compara a data em São Paulo com a data de hoje em São Paulo; `DATA_TERMINO` deve ser posterior a agora e ao início. Modalidades inativas não contam (RN-14). Log `checklist.reprovado` (WARN) e `evento.publicado` (INFO) sem dados pessoais.
-- **Validações:**
-  - `mvn -B -q clean test-compile`: sem erros.
-  - `mvn -B clean verify` (Docker ativo): `BUILD SUCCESS`. Surefire: 3 + 3 + 7 unitários; Failsafe: 56 testes (`EventoControladorIT` 26).
-- **Próximo slice:** S13.
-
-### S13 - Encerramento manual e automático (2026-12-26)
-
-- **Ficheiros alterados:** `modulo-evento`: `dominio/Evento.java` (`verificarEncerravel`; `verificarPublicavel` passa a checar ENCERRADO antes do status, SPEC-ERR-12), `aplicacao/porta/saida/PortaRepositorioEvento.java` (`encerrarSePublicado`, `listarIdsPublicadosVencidos`), `adaptador/saida/persistencia/RepositorioEventoJpa.java` e `AdaptadorRepositorioEvento.java` (update condicional e consulta de vencidos), `aplicacao/porta/entrada/CasoUsoEncerrarEvento.java` (novo), `aplicacao/servico/ServicoEncerramentoEvento.java` (novo; manual), `aplicacao/servico/ServicoEncerramentoAutomatico.java` (novo; `@Scheduled` com `app.evento.encerramento.cron`, falha por evento isolada em `TransactionTemplate`), `configuracao/ConfiguracaoAgendamento.java` (novo; `@EnableScheduling`), `adaptador/entrada/web/ControladorEvento.java` (`POST /{eventoId}/encerramento`). `modulo-aplicacao`: `src/main/resources/application.yml` (`app.evento.encerramento.cron`); `src/test/.../EventoControladorIT.java` (+3 testes).
-- **Decisões/observações:** cron padrão `0 */15 * * * *`. Escritas em ENCERRADO (PUT, logo, modalidades, publicação, encerramento) devolvem `EVENTO_ENCERRADO`. Lacuna: SPEC-TST-04 pede teste unitário com `Clock` fixo na fronteira de término; coberto apenas por IT com término passado (relógio real). Falha por evento gera log ERROR `evento.encerramento.falha`.
-- **Validações:**
-  - `mvn -B clean verify` (Docker ativo): `BUILD SUCCESS`. Surefire: 3 + 3 + 7 unitários; Failsafe: 59 testes (`EventoControladorIT` 29).
-- **Próximo slice:** S14.
-
-### S14 - Exclusão de rascunhos vencidos pelo administrador (2026-12-26)
-
-- **Ficheiros alterados:** `modulo-evento`: `aplicacao/porta/entrada/CasoUsoAdministrarRascunhosEvento.java` (novo), `aplicacao/servico/ServicoAdministracaoRascunhos.java` (novo; limite = agora − 30 dias, exclusão condicional a RASCUNHO, remoção do logo, log `evento.rascunho.excluido`), `aplicacao/porta/saida/PortaRepositorioEvento.java` (`listarRascunhosCriadosAntesDe`, `excluirSeRascunhoCriadoAntesDe`), `adaptador/saida/persistencia/RepositorioEventoJpa.java` e `AdaptadorRepositorioEvento.java`, `adaptador/entrada/web/ControladorEvento.java` (`GET /administracao/rascunhos-vencidos`, `DELETE /{eventoId}`). `modulo-autenticacao`: `configuracao/ConfiguracaoSeguranca.java` (regras por URL `hasRole("ADMINISTRADOR")` para `GET /api/v1/eventos/administracao/**` e `DELETE /api/v1/eventos/*`; o `@PreAuthorize` não foi usado porque o handler genérico de exceções devolveria 500). `modulo-aplicacao`: `src/test/.../EventoControladorIT.java` (+5 testes).
-- **Decisões/observações:** `DELETE` de evento não RASCUNHO → `409 TRANSICAO_INVALIDA`; rascunho com menos de 30 dias → `409 RASCUNHO_NAO_VENCIDO`. Modalidades caem por `ON DELETE CASCADE` da V1. Lacuna: os testes recuam `criado_em` por SQL em vez de usar `Clock` fixo (SPEC-TST-05 pede `Clock` fixo); a fronteira exata de 30 dias não tem teste dedicado.
-- **Validações:**
-  - `mvn -B clean verify` (Docker ativo): `BUILD SUCCESS`. Surefire: 3 + 3 + 7 unitários; Failsafe: 64 testes (`EventoControladorIT` 34).
-- **Próximo slice:** S15.
-
-### S15 - Regressão e documentação (2026-12-26)
-
-- **Ficheiros alterados:** `modulo-aplicacao/src/test/.../EventoControladorIT.java` (+ teste TST-05: evento de outro organizador → 404 em atualização, publicação e encerramento); `modulo-evento/src/test/.../aplicacao/servico/ServicoEncerramentoAutomaticoTest.java` (novo; TST-04 com `Clock` fixo); `README.md` (comandos `mvn` e módulo `modulo-aplicacao`, no lugar de `./mvnw` e `application`).
-- **Cobertura SPEC-TST-01..12:** mapeada; TST-04 e TST-05 tinham lacunas e foram fechadas. TST-06 coberto por `login_withUnverifiedEmail_returns200WithCookie`.
-- **Divergência registada:** SPEC-TST-12 diz 6 falhas de login e 4 reenvios; SPEC-SEG-08 diz 5 e 3. Testes seguem SEG-08 (decisão humana). Dono da SPEC deve corrigir.
-- **Medição SPEC-RNF-04 (PRD-QA-01):** 5 instâncias novas (portas 8086–8090), 10 criações sequenciais cada, 50 no total, todas `201`, 0 falhas. Método: o limite em memória de 10 criações/IP/hora obriga a reiniciar a instância. Resultados: min 107,9 ms; média 331,3 ms; p50 163,5 ms; **p95 1480,3 ms; máx 1574,3 ms**. Os valores altos (≥ 700 ms) são a primeira requisição de cada JVM fria. **Meta de 800 ms não atendida neste método.** Decisão humana pendente: medir em estado quente (exige contornar o limite fixo) ou aceitar o resultado.
-- **Lacunas não corrigidas:** `ChecklistPublicacaoTest` (TST-04 de dia limite) usa instante fixo, não `Clock`; testes do S14 recuam `criado_em` por SQL, não por `Clock`; exclusão de evento ENCERRADO não rascunho sem teste; `ServicoRegistro` pode ter caminho BCrypt >72 bytes não validado (PLN-QA-09).
-- **Validações:**
-  - `mvn -B clean verify` (Docker ativo): `BUILD SUCCESS`. Surefire: 3 + 3 + 8 unitários; Failsafe: 65 testes (`EventoControladorIT` 35), sem testes ignorados.
-  - `mvn -B -DskipTests package`: OK (jar usado na medição).
-- **Pendências:** PLN-QA-08 (Postman) adiada; `docs/postman/` não atualizada. PRD-QA-01 e SPEC-RNF-04 abertos.
-- **Próximo slice:** nenhum. Todos os slices S00–S15 concluídos. Nada commitado nem enviado.
-
+- [ ] S00 a S37 concluídos; tabelas 3.1 e 3.2 sem ID pendente
+- [ ] SPEC-TST-01 a 15 com evidência
+- [ ] Antes do lançamento: PRD-QA-01 (métricas e evidências), SPEC-QA-09 e SPEC-QA-19 tratadas; risco da política provisória (SPEC-RSK-10) registrado
+- [ ] Back e front publicados juntos, com variáveis e diretório de imagens definidos (SPEC §14)

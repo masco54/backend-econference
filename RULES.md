@@ -5,7 +5,7 @@ Contrato operacional para agentes de IA (Devin, GitHub Copilot, Claude Code, Cod
 ## 1. Propósito e Escopo
 
 - Projeto: backend **eConference**, monólito modular Maven com Spring Boot 3.4.4 e Java 24.
-- Escopo atual: `modulo-autenticacao` e suas dependências (`modulo-utilitario`, `modulo-aplicacao`). Módulos fora desse escopo não devem ser alterados sem aprovação.
+- Escopo atual: `modulo-autenticacao`, `modulo-evento` e suas dependências (`modulo-utilitario`, `modulo-aplicacao`). Módulos fora desse escopo não devem ser alterados sem aprovação.
 - Convenções técnicas (nomes, comandos, estrutura) ficam em `AGENTS.md` e `docs-agents/`. Este arquivo não as repete.
 
 ## 2. Precedência e Conflitos
@@ -58,7 +58,7 @@ Cada mudança deve ser uma fatia vertical pequena e verificável.
 - Alterar contratos REST (paths, campos JSON) ou o comportamento de cookies e CORS.
 - Alterar o schema de banco em migrations já aplicadas em ambiente real.
 - Adicionar ou remover dependências Maven.
-- Alterar o escopo de módulos fora de `modulo-autenticacao`.
+- Alterar o escopo de módulos fora de `modulo-autenticacao` e `modulo-evento`.
 - Criar `RULES.md` ou qualquer regra de governança nova.
 
 ### 5.3 Nunca pode fazer

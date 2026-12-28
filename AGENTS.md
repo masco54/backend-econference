@@ -4,7 +4,7 @@ Guia operacional para agentes de IA neste repositório. Mantenha este arquivo cu
 
 ## Projeto
 
-Backend **eConference**: monólito modular Maven (Spring Boot) com API REST para cadastro, login e gestão de usuários (`modulo-autenticacao`) e para eventos (`modulo-evento`). Escopo de alteração segue `RULES.md` §1: `modulo-autenticacao` e suas dependências. Nomes de módulos, pacotes, classes, tabelas e colunas estão em **português brasileiro (pt-BR)**. Não há frontend neste repositório (ver Pendências).
+Backend **eConference**: monólito modular Maven (Spring Boot) com API REST para cadastro, login e gestão de usuários (`modulo-autenticacao`) e para eventos (`modulo-evento`). Escopo de alteração segue `RULES.md` §1: `modulo-autenticacao`, `modulo-evento` e suas dependências. Nomes de módulos, pacotes, classes, tabelas e colunas estão em **português brasileiro (pt-BR)**. Não há frontend neste repositório (ver Pendências).
 
 ## Tecnologias (confirmadas no código)
 
@@ -92,8 +92,6 @@ Carregue **somente** o documento relacionado à tarefa atual. Nunca carregue tod
 
 ## Pendências
 
-- Escopo do `modulo-evento`: `RULES.md` §1 limita alterações a `modulo-autenticacao`, mas `docs-specs/implementation-slices.md` autoriza slices de evento. Confirmar antes de alterar esse módulo.
-- `docs-specs/implementation-slices.md` está desatualizado: cita "H2 por padrão" e "Sem Failsafe". Hoje o padrão é PostgreSQL (`application.yml`, `spring.profiles.default`) e o Failsafe está em `modulo-aplicacao/pom.xml`. Atualização a cargo do dono do plano.
 - Lint e formatação não configurados: confirmar se devem ser adicionados (adicionar dependência exige aprovação, RULES §5.2).
 - Frontend (`front-econference`, citado em `docs-specs/`) não está neste repositório: confirmar onde estão os contratos de API para validação.
 
