@@ -1,12 +1,15 @@
 package com.econference.evento.adaptador.entrada.web;
 
+import com.econference.evento.adaptador.entrada.web.dto.requisicao.RequisicaoAceiteConvite;
 import com.econference.evento.adaptador.entrada.web.dto.requisicao.RequisicaoAtivacaoConvite;
 import com.econference.evento.adaptador.entrada.web.dto.requisicao.RequisicaoConsultaConvite;
 import com.econference.evento.adaptador.entrada.web.dto.resposta.RespostaCriacaoRapida;
 import com.econference.evento.aplicacao.porta.entrada.CasoUsoConvitesOrganizador;
 import com.econference.evento.aplicacao.porta.entrada.CasoUsoConvitesOrganizador.ComandoAtivacao;
 import com.econference.evento.aplicacao.porta.entrada.CasoUsoConvitesOrganizador.ConsultaConvite;
+import com.econference.evento.aplicacao.porta.entrada.CasoUsoConvitesOrganizador.ResultadoAceite;
 import com.econference.evento.aplicacao.porta.entrada.CasoUsoConvitesOrganizador.ResultadoAtivacao;
+import com.econference.utilitario.contrato.PortaUsuarioAtual;
 import com.econference.utilitario.excecao.RespostaErro;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
@@ -26,7 +29,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/** Rotas públicas do convite de equipe: o token vai só no corpo da requisição. */
+/** Rotas do convite de equipe: consulta e ativação são públicas (o token vai só no corpo); o aceite exige sessão. */
 @RestController
 @RequestMapping("/api/v1/convites")
 @RequiredArgsConstructor
@@ -35,6 +38,7 @@ public class ControladorConvitesOrganizador {
     private static final int LIMITE_BYTES_SENHA = 72;
 
     private final CasoUsoConvitesOrganizador convites;
+    private final PortaUsuarioAtual usuarioAtual;
     private final Validator validador;
 
     @PostMapping("/consulta")
@@ -63,6 +67,16 @@ public class ControladorConvitesOrganizador {
                         resultado.email(), resultado.emailVerificado(), resultado.papeis())));
     }
 
+    @PostMapping("/aceite")
+    public ResponseEntity<?> aceitar(@RequestBody RequisicaoAceiteConvite requisicao) {
+        Map<String, String> erros = validar(requisicao);
+        if (!erros.isEmpty()) {
+            return erroValidacao(erros);
+        }
+        ResultadoAceite aceite = convites.aceitarLogado(usuarioAtual.obterUsuarioAtual().id(), requisicao.token());
+        return ResponseEntity.ok(new RespostaAceiteConvite(aceite.eventoId(), aceite.nomeEvento()));
+    }
+
     private ResponseEntity<RespostaErro> erroValidacao(Map<String, String> erros) {
         return ResponseEntity.badRequest()
                 .body(new RespostaErro("Falha na validação", "ERRO_VALIDACAO", erros));
@@ -85,5 +99,8 @@ public class ControladorConvitesOrganizador {
     }
 
     public record RespostaAtivacaoConvite(UUID eventoId, RespostaCriacaoRapida.UsuarioCriado usuario) {
+    }
+
+    public record RespostaAceiteConvite(UUID eventoId, String nomeEvento) {
     }
 }

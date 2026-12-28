@@ -548,6 +548,100 @@ class AcessoEquipeEventoIT {
                 .andExpect(jsonPath("$.detalhes.senha").exists());
     }
 
+    @Test
+    void aceite_mesmoEmailSemDiferenciarCaixa_retorna200_vinculaSoAoEvento_eAudita() throws Exception {
+        Cookie organizador = usuarioComPapel("ORGANIZADOR");
+        String eventoId = criarEvento(organizador);
+        String email = "convidado.aceite@exemplo.com";
+        convidar(eventoId, organizador, email).andExpect(status().isCreated());
+        String token = tokenEnviado(email);
+        Cookie convidado = entrarComoParticipante("Convidado.Aceite@Exemplo.com");
+
+        aceitarConvite(token, convidado)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.eventoId").value(eventoId))
+                .andExpect(jsonPath("$.nomeEvento").isString());
+
+        assertThat(jdbcTemplate.queryForObject("SELECT situacao FROM evento.convites_organizador WHERE evento_id = ? "
+                + "AND email = ?", String.class, UUID.fromString(eventoId), email)).isEqualTo("ACEITO");
+        Integer papelOrganizador = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM autenticacao.papeis_usuario p "
+                + "JOIN autenticacao.usuarios u ON u.id = p.usuario_id WHERE LOWER(u.email) = ? AND p.papel = 'ORGANIZADOR'",
+                Integer.class, "convidado.aceite@exemplo.com");
+        assertThat(papelOrganizador).isZero();
+        Integer auditoria = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM evento.auditoria_equipe WHERE evento_id = ? AND acao = 'ACEITO'",
+                Integer.class, UUID.fromString(eventoId));
+        assertThat(auditoria).isEqualTo(1);
+    }
+
+    @Test
+    void aceite_porOutraConta_retorna403CONVITE_OUTRO_EMAIL_eConviteSeguePendente() throws Exception {
+        Cookie organizador = usuarioComPapel("ORGANIZADOR");
+        String eventoId = criarEvento(organizador);
+        String email = "dono.convite@exemplo.com";
+        convidar(eventoId, organizador, email).andExpect(status().isCreated());
+        String token = tokenEnviado(email);
+        Cookie outra = entrarComoParticipante("outra.pessoa@exemplo.com");
+
+        aceitarConvite(token, outra)
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.codigo").value("CONVITE_OUTRO_EMAIL"));
+
+        assertThat(jdbcTemplate.queryForObject("SELECT situacao FROM evento.convites_organizador WHERE evento_id = ? "
+                + "AND email = ?", String.class, UUID.fromString(eventoId), email)).isEqualTo("PENDENTE");
+    }
+
+    @Test
+    void aceite_conviteJaAceito_retorna409CONVITE_JA_ACEITO() throws Exception {
+        Cookie organizador = usuarioComPapel("ORGANIZADOR");
+        String eventoId = criarEvento(organizador);
+        String email = "repetido.aceite@exemplo.com";
+        convidar(eventoId, organizador, email).andExpect(status().isCreated());
+        String token = tokenEnviado(email);
+        Cookie convidado = entrarComoParticipante(email);
+        aceitarConvite(token, convidado).andExpect(status().isOk());
+
+        aceitarConvite(token, convidado)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("CONVITE_JA_ACEITO"));
+    }
+
+    @Test
+    void aceite_eventoEncerrado_retorna400CONVITE_INVALIDO() throws Exception {
+        Cookie organizador = usuarioComPapel("ORGANIZADOR");
+        String eventoId = criarEvento(organizador);
+        String email = "tarde.demais.aceite@exemplo.com";
+        convidar(eventoId, organizador, email).andExpect(status().isCreated());
+        String token = tokenEnviado(email);
+        Cookie convidado = entrarComoParticipante(email);
+        jdbcTemplate.update("UPDATE evento.eventos SET status = 'ENCERRADO', encerrado_em = now() WHERE id = ?",
+                UUID.fromString(eventoId));
+
+        aceitarConvite(token, convidado)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codigo").value("CONVITE_INVALIDO"));
+        assertThat(jdbcTemplate.queryForObject("SELECT situacao FROM evento.convites_organizador WHERE evento_id = ? "
+                + "AND email = ?", String.class, UUID.fromString(eventoId), email)).isEqualTo("PENDENTE");
+    }
+
+    private ResultActions aceitarConvite(String token, Cookie cookie) throws Exception {
+        Csrf csrf = obterCsrf();
+        return mockMvc.perform(post("/api/v1/convites/aceite")
+                .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), cookie)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"token\":\"" + token + "\"}"));
+    }
+
+    private Cookie entrarComoParticipante(String email) throws Exception {
+        jdbcTemplate.update(
+                "INSERT INTO autenticacao.usuarios (id, primeiro_nome, sobrenome, email, hash_senha, email_verificado) "
+                        + "VALUES (?, 'Beto', 'Lima', ?, ?, TRUE)",
+                UUID.randomUUID(), email, passwordEncoder.encode(SENHA));
+        jdbcTemplate.update("INSERT INTO autenticacao.papeis_usuario (usuario_id, papel) "
+                + "SELECT id, 'PARTICIPANTE' FROM autenticacao.usuarios WHERE email = ?", email);
+        return entrar(email);
+    }
+
     private String tokenEnviado(String email) {
         ArgumentCaptor<String> token = ArgumentCaptor.forClass(String.class);
         verify(portaNotificacaoEmail, timeout(5000)).enviarConviteEquipe(eq(email), token.capture());

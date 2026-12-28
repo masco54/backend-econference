@@ -12,6 +12,11 @@ public interface CasoUsoConvitesOrganizador {
 
     ResultadoAtivacao ativar(ComandoAtivacao comando);
 
+    ResultadoAceite aceitarLogado(UUID usuarioId, String token);
+
+    record ResultadoAceite(UUID eventoId, String nomeEvento) {
+    }
+
     record ConsultaConvite(String nomeEvento, String email, String situacao, Instant expiraEm, boolean possuiConta) {
     }
 

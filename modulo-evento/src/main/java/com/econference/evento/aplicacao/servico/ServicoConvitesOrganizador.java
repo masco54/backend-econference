@@ -13,6 +13,8 @@ import com.econference.evento.dominio.StatusEvento;
 import com.econference.evento.dominio.TokenConvite;
 import com.econference.utilitario.contrato.PortaContaConvidado;
 import com.econference.utilitario.contrato.PortaEmissaoSessao;
+import com.econference.utilitario.contrato.PortaIdentidadeUsuario;
+import com.econference.utilitario.excecao.AcessoNegadoExcecao;
 import com.econference.utilitario.excecao.ConflitoNegocioExcecao;
 import com.econference.utilitario.excecao.ErroRequisicaoExcecao;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +41,7 @@ public class ServicoConvitesOrganizador implements CasoUsoConvitesOrganizador {
     private final PortaRepositorioAuditoriaEquipe repositorioAuditoria;
     private final PortaContaConvidado portaConta;
     private final PortaEmissaoSessao portaEmissaoSessao;
+    private final PortaIdentidadeUsuario identidadeUsuario;
     private final Clock relogio;
 
     @Override
@@ -87,6 +90,39 @@ public class ServicoConvitesOrganizador implements CasoUsoConvitesOrganizador {
 
         return new ResultadoAtivacao(evento.getId(), usuarioId, comando.primeiroNome(), comando.sobrenome(),
                 convite.getEmail(), true, Set.of("PARTICIPANTE"), cookie);
+    }
+
+    /** Aceite por quem já tem conta: o convite só vale para a conta do mesmo e-mail (sem diferenciar maiúsculas). */
+    @Override
+    @Transactional
+    public ResultadoAceite aceitarLogado(UUID usuarioId, String token) {
+        ConviteOrganizador convite = repositorioConvite.buscarPorHashToken(TokenConvite.hashDe(token))
+                .orElseThrow(this::conviteInvalido);
+        Evento evento = repositorioEvento.buscarPorIdComBloqueio(convite.getEventoId())
+                .orElseThrow(this::conviteInvalido);
+        Instant agora = Instant.now(relogio);
+
+        SituacaoConviteExibida situacao = convite.situacaoEm(agora, encerrado(evento));
+        if (situacao == SituacaoConviteExibida.ACEITO) {
+            throw new ConflitoNegocioExcecao("CONVITE_JA_ACEITO", "Este convite já foi aceito");
+        }
+        if (situacao != SituacaoConviteExibida.PENDENTE) {
+            throw conviteInvalido();
+        }
+        String emailUsuario = identidadeUsuario.findById(usuarioId)
+                .map(PortaIdentidadeUsuario.IdentidadeUsuario::email)
+                .orElseThrow(this::conviteInvalido);
+        if (!convite.getEmail().equalsIgnoreCase(emailUsuario)) {
+            throw new AcessoNegadoExcecao("CONVITE_OUTRO_EMAIL",
+                    "Este convite foi enviado para outro e-mail");
+        }
+
+        convite.aceitar(usuarioId, agora);
+        repositorioConvite.salvar(convite);
+        repositorioAuditoria.registrar(AuditoriaEquipe.registrar(
+                evento.getId(), convite.getId(), usuarioId, AcaoAuditoriaEquipe.ACEITO, convite.getEmail(), agora));
+        log.info("convite_aceito eventoId={} conviteId={} usuarioId={}", evento.getId(), convite.getId(), usuarioId);
+        return new ResultadoAceite(evento.getId(), evento.getNome());
     }
 
     private boolean encerrado(Evento evento) {
