@@ -1,0 +1,13 @@
+# Perfil local: banco H2 em arquivo (armazenamento/h2), sem Docker.
+# MODE=PostgreSQL e DATABASE_TO_LOWER aproximam o comportamento do PostgreSQL usado nas migrations.
+spring:
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  datasource:
+    url: jdbc:h2:file:./armazenamento/h2/econference;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
