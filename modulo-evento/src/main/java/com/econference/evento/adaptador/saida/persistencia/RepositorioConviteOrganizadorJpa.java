@@ -4,9 +4,15 @@ import com.econference.evento.dominio.ConviteOrganizador;
 import com.econference.evento.dominio.SituacaoConvite;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface RepositorioConviteOrganizadorJpa extends JpaRepository<ConviteOrganizador, UUID> {
 
     boolean existsByEventoIdAndUsuarioIdAndSituacao(UUID eventoId, UUID usuarioId, SituacaoConvite situacao);
+
+    Optional<ConviteOrganizador> findByEventoIdAndEmail(UUID eventoId, String email);
+
+    List<ConviteOrganizador> findByEventoIdOrderByConvidadoEmDesc(UUID eventoId);
 }

@@ -23,6 +23,7 @@ public class AdaptadorIdentidadeUsuarioAutenticacao implements PortaIdentidadeUs
                         user.getId(),
                         user.getPrimeiroNome(),
                         user.getSobrenome(),
+                        user.getEmail(),
                         user.isEmailVerificado(),
                         user.getPapeis().stream()
                                 .map(PapelUsuario::name)

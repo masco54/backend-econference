@@ -10,6 +10,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -18,6 +19,8 @@ import java.util.UUID;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ConviteOrganizador {
+
+    private static final Duration PRAZO = Duration.ofDays(7);
 
     @Id
     @Column(name = "id", nullable = false)
@@ -53,4 +56,43 @@ public class ConviteOrganizador {
 
     @Column(name = "revogado_em")
     private Instant revogadoEm;
+
+    public static ConviteOrganizador novo(UUID eventoId, String email, String hashToken, Instant agora) {
+        ConviteOrganizador convite = new ConviteOrganizador();
+        convite.id = UUID.randomUUID();
+        convite.eventoId = eventoId;
+        convite.email = email;
+        convite.situacao = SituacaoConvite.PENDENTE;
+        convite.hashToken = hashToken;
+        convite.convidadoEm = agora;
+        convite.enviadoEm = agora;
+        convite.expiraEm = agora.plus(PRAZO);
+        return convite;
+    }
+
+    /** Reaproveita convite revogado ou expirado, com novo token e novo prazo. */
+    public void reconvidar(String hashToken, Instant agora) {
+        this.situacao = SituacaoConvite.PENDENTE;
+        this.hashToken = hashToken;
+        this.usuarioId = null;
+        this.convidadoEm = agora;
+        this.enviadoEm = agora;
+        this.expiraEm = agora.plus(PRAZO);
+        this.aceitoEm = null;
+        this.revogadoEm = null;
+    }
+
+    /** Situação exibida: EXPIRADO é derivado do prazo ou do encerramento do evento, não gravado. */
+    public SituacaoConviteExibida situacaoEm(Instant agora, boolean eventoEncerrado) {
+        if (situacao == SituacaoConvite.ACEITO) {
+            return SituacaoConviteExibida.ACEITO;
+        }
+        if (situacao == SituacaoConvite.REVOGADO) {
+            return SituacaoConviteExibida.REVOGADO;
+        }
+        if (eventoEncerrado || !expiraEm.isAfter(agora)) {
+            return SituacaoConviteExibida.EXPIRADO;
+        }
+        return SituacaoConviteExibida.PENDENTE;
+    }
 }

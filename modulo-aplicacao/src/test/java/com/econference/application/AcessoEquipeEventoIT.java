@@ -12,9 +12,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -135,6 +137,146 @@ class AcessoEquipeEventoIT {
 
         mockMvc.perform(get("/api/v1/eventos/" + eventoId).cookie(administrador))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void convidar_criaPendente_comEmailNormalizado_auditaEGuardaSoOHash() throws Exception {
+        Cookie organizador = organizadorComEvento();
+        String eventoId = criarEvento(organizador);
+
+        convidar(eventoId, organizador, "Ana.Nova@Exemplo.COM")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.email").value("ana.nova@exemplo.com"))
+                .andExpect(jsonPath("$.situacao").value("PENDENTE"))
+                .andExpect(jsonPath("$.token").doesNotExist());
+
+        String hash = jdbcTemplate.queryForObject(
+                "SELECT hash_token FROM evento.convites_organizador WHERE evento_id = ? AND email = ?",
+                String.class, UUID.fromString(eventoId), "ana.nova@exemplo.com");
+        assertThat(hash).matches("[0-9a-f]{64}");
+        Integer auditorias = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM evento.auditoria_equipe WHERE evento_id = ? AND acao = 'CONVIDADO'",
+                Integer.class, UUID.fromString(eventoId));
+        assertThat(auditorias).isEqualTo(1);
+    }
+
+    @Test
+    void convidar_comConviteAtivo_retorna409CONVITE_JA_ATIVO() throws Exception {
+        Cookie organizador = organizadorComEvento();
+        String eventoId = criarEvento(organizador);
+        convidar(eventoId, organizador, "pendente@exemplo.com").andExpect(status().isCreated());
+        convidar(eventoId, organizador, "pendente@exemplo.com")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("CONVITE_JA_ATIVO"));
+
+        UUID aceitoId = criarUsuario("ORGANIZADOR");
+        semearConvite(eventoId, aceitoId, "ACEITO");
+        convidar(eventoId, organizador, emailDo(aceitoId))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("CONVITE_JA_ATIVO"));
+    }
+
+    @Test
+    void convidar_proprioEmailDoPrincipal_retorna409() throws Exception {
+        UUID organizadorId = criarUsuario("ORGANIZADOR");
+        Cookie organizador = entrar(emailDo(organizadorId));
+        String eventoId = criarEvento(organizador);
+
+        convidar(eventoId, organizador, emailDo(organizadorId).toUpperCase())
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("CONVITE_PROPRIO_EMAIL"));
+    }
+
+    @Test
+    void convidar_eventoEncerrado_retorna409() throws Exception {
+        Cookie organizador = organizadorComEvento();
+        String eventoId = criarEvento(organizador);
+        jdbcTemplate.update("UPDATE evento.eventos SET status = 'ENCERRADO', encerrado_em = now() WHERE id = ?",
+                UUID.fromString(eventoId));
+
+        convidar(eventoId, organizador, "tarde@exemplo.com")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("EVENTO_ENCERRADO"));
+    }
+
+    @Test
+    void convidar_revogadoOuExpirado_reaproveitaOMesmoConvite() throws Exception {
+        Cookie organizador = organizadorComEvento();
+        String eventoId = criarEvento(organizador);
+        UUID revogadoId = criarUsuario("ORGANIZADOR");
+        semearConvite(eventoId, revogadoId, "REVOGADO");
+        String conviteRevogado = conviteIdDe(eventoId, emailDo(revogadoId));
+
+        convidar(eventoId, organizador, emailDo(revogadoId))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.conviteId").value(conviteRevogado))
+                .andExpect(jsonPath("$.situacao").value("PENDENTE"))
+                .andExpect(jsonPath("$.revogadoEm").doesNotExist());
+
+        jdbcTemplate.update("UPDATE evento.convites_organizador SET expira_em = now() - interval '1 day' "
+                + "WHERE id = ?", UUID.fromString(conviteRevogado));
+        mockMvc.perform(get("/api/v1/eventos/" + eventoId + "/equipe").cookie(organizador))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.itens[?(@.conviteId == '" + conviteRevogado + "')].situacao")
+                        .value("EXPIRADO"));
+
+        convidar(eventoId, organizador, emailDo(revogadoId))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.conviteId").value(conviteRevogado))
+                .andExpect(jsonPath("$.situacao").value("PENDENTE"));
+    }
+
+    @Test
+    void equipe_listagemEConviteSaoRestritosAoPrincipal() throws Exception {
+        Cookie organizador = organizadorComEvento();
+        String eventoId = criarEvento(organizador);
+        UUID convidadoId = criarUsuario("ORGANIZADOR");
+        Cookie convidado = entrar(emailDo(convidadoId));
+        semearConvite(eventoId, convidadoId, "ACEITO");
+
+        mockMvc.perform(get("/api/v1/eventos/" + eventoId + "/equipe").cookie(organizador))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.itens[0].situacao").value("ACEITO"));
+        mockMvc.perform(get("/api/v1/eventos/" + eventoId + "/equipe").cookie(convidado))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.codigo").value("ACESSO_NEGADO"));
+        convidar(eventoId, convidado, "outro@exemplo.com")
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.codigo").value("ACESSO_NEGADO"));
+
+        Cookie estranho = usuarioComPapel("ORGANIZADOR");
+        mockMvc.perform(get("/api/v1/eventos/" + eventoId + "/equipe").cookie(estranho))
+                .andExpect(status().isNotFound());
+        convidar(eventoId, estranho, "outro@exemplo.com").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void convidar_emailInvalido_retorna400() throws Exception {
+        Cookie organizador = organizadorComEvento();
+        String eventoId = criarEvento(organizador);
+
+        convidar(eventoId, organizador, "nao-e-email")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codigo").value("ERRO_VALIDACAO"));
+    }
+
+    private Cookie organizadorComEvento() throws Exception {
+        return entrar(emailDo(criarUsuario("ORGANIZADOR")));
+    }
+
+    private ResultActions convidar(String eventoId, Cookie cookie, String email) throws Exception {
+        Csrf csrf = obterCsrf();
+        return mockMvc.perform(post("/api/v1/eventos/" + eventoId + "/equipe/convites")
+                .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), cookie)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"" + email + "\"}"));
+    }
+
+    private String conviteIdDe(String eventoId, String email) {
+        UUID conviteId = jdbcTemplate.queryForObject(
+                "SELECT id FROM evento.convites_organizador WHERE evento_id = ? AND email = ?",
+                UUID.class, UUID.fromString(eventoId), email);
+        return conviteId.toString();
     }
 
     private void semearConvite(String eventoId, UUID usuarioId, String situacao) {

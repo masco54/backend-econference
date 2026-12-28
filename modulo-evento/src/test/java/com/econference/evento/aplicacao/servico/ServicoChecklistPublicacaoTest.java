@@ -63,7 +63,7 @@ class ServicoChecklistPublicacaoTest {
     @Test
     void organizadorSemNomePodeCompletarChecklistEPublicar() {
         when(identidadeUsuario.findById(organizadorId))
-                .thenReturn(Optional.of(new IdentidadeUsuario(organizadorId, null, null, true, Set.of())));
+                .thenReturn(Optional.of(new IdentidadeUsuario(organizadorId, null, null, null, true, Set.of())));
 
         assertThat(servico.consultarChecklist(eventoId).completo()).isTrue();
         servico.publicar(eventoId);
@@ -74,7 +74,7 @@ class ServicoChecklistPublicacaoTest {
     @Test
     void emailNaoVerificadoContinuaImpedindoPublicacao() {
         when(identidadeUsuario.findById(organizadorId))
-                .thenReturn(Optional.of(new IdentidadeUsuario(organizadorId, null, null, false, Set.of())));
+                .thenReturn(Optional.of(new IdentidadeUsuario(organizadorId, null, null, null, false, Set.of())));
 
         assertThat(servico.consultarChecklist(eventoId).pendentes())
                 .extracting(item -> item.codigo())
