@@ -16,6 +16,9 @@ public interface PortaRepositorioEvento {
 
     Optional<Evento> buscarPorId(UUID eventoId);
 
+    /** Carrega o evento com bloqueio pessimista até o fim da transação. */
+    Optional<Evento> buscarPorIdComBloqueio(UUID eventoId);
+
     PaginaEventos listarDoOrganizador(UUID organizadorId, int pagina, int tamanho);
 
     boolean publicarSeRascunho(UUID eventoId, Instant publicadoEm);

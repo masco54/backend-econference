@@ -29,7 +29,7 @@ public class ServicoEncerramentoEvento implements CasoUsoEncerrarEvento {
     @Transactional
     public Evento encerrar(UUID eventoId) {
         UUID usuarioId = usuarioAtual.obterUsuarioAtual().id();
-        Evento evento = acessoEvento.exigirPrincipal(eventoId);
+        Evento evento = acessoEvento.exigirPrincipalComBloqueio(eventoId);
         evento.verificarEncerravel();
 
         Instant agora = Instant.now(relogio);

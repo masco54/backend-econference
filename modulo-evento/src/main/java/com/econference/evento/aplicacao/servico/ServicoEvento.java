@@ -72,7 +72,7 @@ public class ServicoEvento implements CasoUsoCriarRascunhoEvento, CasoUsoConsult
     @Override
     @Transactional
     public Evento atualizarConfiguracaoBasica(UUID eventoId, ConfiguracaoBasicaEvento configuracao) {
-        Evento evento = acessoEvento.exigirOrganizador(eventoId);
+        Evento evento = acessoEvento.exigirOrganizadorComBloqueio(eventoId);
         evento.substituirConfiguracaoBasica(configuracao);
         return repositorioEvento.salvar(evento);
     }

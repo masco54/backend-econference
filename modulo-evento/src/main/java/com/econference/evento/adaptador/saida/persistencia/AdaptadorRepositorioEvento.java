@@ -37,6 +37,11 @@ public class AdaptadorRepositorioEvento implements PortaRepositorioEvento {
     }
 
     @Override
+    public Optional<Evento> buscarPorIdComBloqueio(UUID eventoId) {
+        return repositorioJpa.buscarComBloqueioPorId(eventoId);
+    }
+
+    @Override
     public boolean publicarSeRascunho(UUID eventoId, Instant publicadoEm) {
         return repositorioJpa.publicarSeRascunho(eventoId, publicadoEm) == 1;
     }

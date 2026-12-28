@@ -40,7 +40,7 @@ public class ServicoChecklistPublicacao implements CasoUsoConsultarChecklistPubl
     @Override
     @Transactional
     public Evento publicar(UUID eventoId) {
-        Evento evento = acessoEvento.exigirPrincipal(eventoId);
+        Evento evento = acessoEvento.exigirPrincipalComBloqueio(eventoId);
         evento.verificarPublicavel();
         Instant agora = Instant.now(relogio);
 

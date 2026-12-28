@@ -55,6 +55,7 @@ class ServicoChecklistPublicacaoTest {
         when(modalidade.isAtiva()).thenReturn(true);
         when(usuarioAtual.obterUsuarioAtual()).thenReturn(new UsuarioAtual(organizadorId, Set.of("ORGANIZADOR")));
         when(repositorioEvento.buscarPorId(eventoId)).thenReturn(Optional.of(evento));
+        when(repositorioEvento.buscarPorIdComBloqueio(eventoId)).thenReturn(Optional.of(evento));
         when(repositorioEvento.publicarSeRascunho(eventoId, AGORA)).thenReturn(true);
         when(repositorioModalidade.listarDoEvento(eventoId)).thenReturn(List.of(modalidade));
     }

@@ -22,7 +22,7 @@ public class ServicoLogoEvento implements CasoUsoEnviarLogoEvento, CasoUsoObterL
     @Override
     @Transactional
     public Evento enviarLogo(UUID eventoId, byte[] conteudo) {
-        Evento evento = acessoEvento.exigirOrganizador(eventoId);
+        Evento evento = acessoEvento.exigirOrganizadorComBloqueio(eventoId);
         evento.verificarEditavel();
 
         String anterior = evento.getLogoCaminho();

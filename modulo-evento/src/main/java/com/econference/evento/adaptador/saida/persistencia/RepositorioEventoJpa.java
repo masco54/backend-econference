@@ -4,7 +4,9 @@ import com.econference.evento.dominio.Evento;
 import com.econference.evento.dominio.StatusEvento;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -19,6 +21,10 @@ public interface RepositorioEventoJpa extends JpaRepository<Evento, UUID> {
     Optional<Evento> findByIdAndOrganizadorId(UUID id, UUID organizadorId);
 
     Page<Evento> findByOrganizadorId(UUID organizadorId, Pageable pageable);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select e from Evento e where e.id = :eventoId")
+    Optional<Evento> buscarComBloqueioPorId(@Param("eventoId") UUID eventoId);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update Evento e set e.status = com.econference.evento.dominio.StatusEvento.PUBLICADO, "

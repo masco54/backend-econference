@@ -32,7 +32,7 @@ public class ServicoModalidade implements CasoUsoGerenciarModalidades {
     @Override
     @Transactional
     public ModalidadeInscricao criar(UUID eventoId, DadosModalidade dados) {
-        Evento evento = acessoEvento.exigirOrganizador(eventoId);
+        Evento evento = acessoEvento.exigirOrganizadorComBloqueio(eventoId);
         evento.verificarModalidadeCriavel(dados.ativa());
         return repositorioModalidade.salvar(ModalidadeInscricao.nova(eventoId, dados));
     }
@@ -40,7 +40,7 @@ public class ServicoModalidade implements CasoUsoGerenciarModalidades {
     @Override
     @Transactional
     public ModalidadeInscricao atualizar(UUID eventoId, UUID modalidadeId, DadosModalidade dados) {
-        Evento evento = acessoEvento.exigirOrganizador(eventoId);
+        Evento evento = acessoEvento.exigirOrganizadorComBloqueio(eventoId);
         evento.verificarModalidadeAlteravel();
         ModalidadeInscricao modalidade = repositorioModalidade.buscarDoEvento(modalidadeId, eventoId)
                 .orElseThrow(() -> new RecursoNaoEncontradoExcecao("Modalidade", modalidadeId));
