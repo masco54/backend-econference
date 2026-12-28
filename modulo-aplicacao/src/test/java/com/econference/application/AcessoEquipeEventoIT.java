@@ -16,6 +16,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.mockito.ArgumentCaptor;
 
 import java.util.UUID;
 
@@ -422,6 +423,158 @@ class AcessoEquipeEventoIT {
                         .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), convidado))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.codigo").value("ACESSO_NEGADO"));
+    }
+
+    @Test
+    void consulta_convitePendente_informaSituacaoEPossuiContaSemCaixa() throws Exception {
+        Cookie organizador = usuarioComPapel("ORGANIZADOR");
+        String eventoId = criarEvento(organizador);
+        convidar(eventoId, organizador, "consulta.caixa@exemplo.com").andExpect(status().isCreated());
+        String token = tokenEnviado("consulta.caixa@exemplo.com");
+
+        consultarConvite(token)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nomeEvento").value("Congresso de Testes"))
+                .andExpect(jsonPath("$.email").value("consulta.caixa@exemplo.com"))
+                .andExpect(jsonPath("$.situacao").value("PENDENTE"))
+                .andExpect(jsonPath("$.possuiConta").value(false));
+
+        jdbcTemplate.update("INSERT INTO autenticacao.usuarios (id, primeiro_nome, sobrenome, email, hash_senha, "
+                + "email_verificado) VALUES (?, 'Ana', 'Silva', 'Consulta.Caixa@Exemplo.COM', ?, TRUE)",
+                UUID.randomUUID(), passwordEncoder.encode(SENHA));
+        consultarConvite(token).andExpect(status().isOk()).andExpect(jsonPath("$.possuiConta").value(true));
+    }
+
+    @Test
+    void consulta_tokenDesconhecidoRevogadoOuEventoEncerrado_retorna400CONVITE_INVALIDO() throws Exception {
+        Cookie organizador = usuarioComPapel("ORGANIZADOR");
+        String eventoId = criarEvento(organizador);
+        convidar(eventoId, organizador, "revogado.consulta@exemplo.com").andExpect(status().isCreated());
+        String token = tokenEnviado("revogado.consulta@exemplo.com");
+        revogarConvite(eventoId, conviteIdDe(eventoId, "revogado.consulta@exemplo.com"), organizador)
+                .andExpect(status().isOk());
+
+        consultarConvite("token-que-nao-existe").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codigo").value("CONVITE_INVALIDO"));
+        consultarConvite(token).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codigo").value("CONVITE_INVALIDO"));
+    }
+
+    @Test
+    void consulta_semCsrf_retorna403() throws Exception {
+        mockMvc.perform(post("/api/v1/convites/consulta")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"token\":\"qualquer\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void ativacao_criaParticipanteVerificado_aceitaConvite_eEventoAparece() throws Exception {
+        Cookie organizador = usuarioComPapel("ORGANIZADOR");
+        String eventoId = criarEvento(organizador);
+        String email = "novo.participante@exemplo.com";
+        convidar(eventoId, organizador, email).andExpect(status().isCreated());
+        String token = tokenEnviado(email);
+
+        var resultado = ativarConvite(token, "Maria", "Souza", SENHA)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.eventoId").value(eventoId))
+                .andExpect(jsonPath("$.usuario.email").value(email))
+                .andExpect(jsonPath("$.usuario.emailVerificado").value(true))
+                .andExpect(jsonPath("$.usuario.papeis[0]").value("PARTICIPANTE"))
+                .andReturn();
+        Cookie sessao = resultado.getResponse().getCookie("auth_token");
+        assertThat(sessao).isNotNull();
+
+        Integer papeis = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM autenticacao.papeis_usuario p "
+                + "JOIN autenticacao.usuarios u ON u.id = p.usuario_id WHERE u.email = ? AND p.papel = 'ORGANIZADOR'",
+                Integer.class, email);
+        assertThat(papeis).isZero();
+        assertThat(jdbcTemplate.queryForObject("SELECT situacao FROM evento.convites_organizador WHERE evento_id = ? "
+                + "AND email = ?", String.class, UUID.fromString(eventoId), email)).isEqualTo("ACEITO");
+
+        mockMvc.perform(get("/api/v1/eventos").cookie(sessao))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.itens[0].id").value(eventoId));
+
+        ativarConvite(token, "Maria", "Souza", SENHA)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("CONVITE_JA_ACEITO"));
+    }
+
+    @Test
+    void ativacao_emailComContaEmQualquerCaixa_retorna409EMAIL_JA_CADASTRADO() throws Exception {
+        Cookie organizador = usuarioComPapel("ORGANIZADOR");
+        String eventoId = criarEvento(organizador);
+        convidar(eventoId, organizador, "ja.tem.conta@exemplo.com").andExpect(status().isCreated());
+        String token = tokenEnviado("ja.tem.conta@exemplo.com");
+        jdbcTemplate.update("INSERT INTO autenticacao.usuarios (id, primeiro_nome, sobrenome, email, hash_senha, "
+                + "email_verificado) VALUES (?, 'Ana', 'Silva', 'Ja.Tem.Conta@Exemplo.COM', ?, TRUE)",
+                UUID.randomUUID(), passwordEncoder.encode(SENHA));
+
+        ativarConvite(token, "Maria", "Souza", SENHA)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("EMAIL_JA_CADASTRADO"));
+        assertThat(jdbcTemplate.queryForObject("SELECT situacao FROM evento.convites_organizador WHERE evento_id = ? "
+                + "AND email = ?", String.class, UUID.fromString(eventoId), "ja.tem.conta@exemplo.com"))
+                .isEqualTo("PENDENTE");
+    }
+
+    @Test
+    void ativacao_eventoEncerrado_retorna400ECriaConta() throws Exception {
+        Cookie organizador = usuarioComPapel("ORGANIZADOR");
+        String eventoId = criarEvento(organizador);
+        String email = "tarde.demais@exemplo.com";
+        convidar(eventoId, organizador, email).andExpect(status().isCreated());
+        String token = tokenEnviado(email);
+        jdbcTemplate.update("UPDATE evento.eventos SET status = 'ENCERRADO', encerrado_em = now() WHERE id = ?",
+                UUID.fromString(eventoId));
+
+        consultarConvite(token).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codigo").value("CONVITE_INVALIDO"));
+        ativarConvite(token, "Maria", "Souza", SENHA)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codigo").value("CONVITE_INVALIDO"));
+        Integer contas = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM autenticacao.usuarios WHERE email = ?", Integer.class, email);
+        assertThat(contas).isZero();
+    }
+
+    @Test
+    void ativacao_dadosInvalidos_retorna400ERRO_VALIDACAO() throws Exception {
+        ativarConvite("qualquer-token", "M", "Souza", "curta")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codigo").value("ERRO_VALIDACAO"))
+                .andExpect(jsonPath("$.detalhes.primeiroNome").exists())
+                .andExpect(jsonPath("$.detalhes.senha").exists());
+    }
+
+    private String tokenEnviado(String email) {
+        ArgumentCaptor<String> token = ArgumentCaptor.forClass(String.class);
+        verify(portaNotificacaoEmail, timeout(5000)).enviarConviteEquipe(eq(email), token.capture());
+        return token.getValue();
+    }
+
+    private ResultActions consultarConvite(String token) throws Exception {
+        Csrf csrf = obterCsrf();
+        return mockMvc.perform(post("/api/v1/convites/consulta")
+                .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"token\":\"" + token + "\"}"));
+    }
+
+    private ResultActions ativarConvite(String token, String nome, String sobrenome, String senha) throws Exception {
+        Csrf csrf = obterCsrf();
+        return mockMvc.perform(post("/api/v1/convites/ativacao")
+                .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"token\":\"" + token + "\",\"primeiroNome\":\"" + nome
+                        + "\",\"sobrenome\":\"" + sobrenome + "\",\"senha\":\"" + senha + "\"}"));
+    }
+
+    private ResultActions revogarConvite(String eventoId, String conviteId, Cookie cookie) throws Exception {
+        Csrf csrf = obterCsrf();
+        return mockMvc.perform(post("/api/v1/eventos/" + eventoId + "/equipe/convites/" + conviteId + "/revogacao")
+                .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), cookie));
     }
 
     private String hashDo(String conviteId) {

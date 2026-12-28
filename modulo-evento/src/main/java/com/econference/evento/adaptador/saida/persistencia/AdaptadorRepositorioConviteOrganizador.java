@@ -32,6 +32,11 @@ public class AdaptadorRepositorioConviteOrganizador implements PortaRepositorioC
     }
 
     @Override
+    public Optional<ConviteOrganizador> buscarPorHashToken(String hashToken) {
+        return repositorioJpa.findByHashToken(hashToken);
+    }
+
+    @Override
     public List<ConviteOrganizador> listarDoEvento(UUID eventoId) {
         return repositorioJpa.findByEventoIdOrderByConvidadoEmDesc(eventoId);
     }

@@ -82,6 +82,13 @@ public class ConviteOrganizador {
         this.revogadoEm = null;
     }
 
+    /** Vincula o convite à conta que aceitou; o aceite é definitivo. */
+    public void aceitar(UUID usuarioId, Instant agora) {
+        this.situacao = SituacaoConvite.ACEITO;
+        this.usuarioId = usuarioId;
+        this.aceitoEm = agora;
+    }
+
     public void revogar(Instant agora) {
         this.situacao = SituacaoConvite.REVOGADO;
         this.revogadoEm = agora;
