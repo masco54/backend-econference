@@ -8,6 +8,8 @@ Local: `modulo-aplicacao/src/main/resources/db/migration/`
 |--------|---------|----------|
 | V1 | `V1__criar_schema_inicial.sql` | Baseline consolidado: schemas `autenticacao` (usuários, papéis, tokens, sessões) e `evento` (eventos, modalidades de inscrição) |
 
+| V2 | `V2__site_inscricao_equipe.sql` | Aditiva: site do evento (`tema_site`, `endereco_site`), período de inscrição, `vagas_ocupadas` em modalidades, `enderecos_publicados`, `convites_organizador`, `inscricoes`, `noticias`, `paginas`, `imagens_site`, `auditoria_equipe` (SPEC-DEC-13) |
+
 Regras:
 
 - V1 é a única migration. Ainda não há produção, então ela pode ser reescrita; após qualquer ambiente real, não altere V1 (muda o checksum do Flyway).
