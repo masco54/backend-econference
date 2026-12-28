@@ -2,6 +2,7 @@ package com.econference.autenticacao.adaptador.saida.email;
 
 import com.econference.autenticacao.configuracao.ConfiguracaoEmail;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.web.util.HtmlUtils;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -12,6 +13,7 @@ public class ModelosEmail {
 
   private static final String VERIFICATION_TEMPLATE_PATH = "templates/email/verification-email.html";
   private static final String PASSWORD_RESET_TEMPLATE_PATH = "templates/email/password-reset-email.html";
+  private static final String CONVITE_EQUIPE_TEMPLATE_PATH = "templates/email/convite-equipe-email.html";
   private static final String FIRST_NAME_PLACEHOLDER = "{{FIRST_NAME}}";
   private static final String ACTION_URL_PLACEHOLDER = "{{ACTION_URL}}";
   private static final String EXPIRY_HOURS_PLACEHOLDER = "{{EXPIRY_HOURS}}";
@@ -37,6 +39,13 @@ public class ModelosEmail {
             FIRST_NAME_PLACEHOLDER, safeValue(firstName),
             ACTION_URL_PLACEHOLDER, safeValue(resetUrl),
             EXPIRY_HOURS_PLACEHOLDER, String.valueOf(emailConfig.getResetTokenExpiryHours())));
+  }
+
+  public static String conviteEquipe(String tokenBruto, ConfiguracaoEmail emailConfig) {
+    String conviteUrl = emailConfig.getBaseUrl() + "/convite#token=" + tokenBruto;
+    return renderTemplate(
+        CONVITE_EQUIPE_TEMPLATE_PATH,
+        Map.of(ACTION_URL_PLACEHOLDER, HtmlUtils.htmlEscape(conviteUrl)));
   }
 
   private static String renderTemplate(String templatePath, Map<String, String> replacements) {

@@ -36,6 +36,17 @@ class ModelosEmailTest {
         assertFalse(html.contains("{{EXPIRY_HOURS}}"));
     }
 
+    @Test
+    void conviteEquipeDeveMontarLinkComTokenNoFragmentoEEscaparValores() {
+        ConfiguracaoEmail emailConfig = construirConfiguracaoEmail();
+
+        String html = ModelosEmail.conviteEquipe("abc123", emailConfig);
+
+        assertTrue(html.contains("href=\"http://localhost:3000/convite#token=abc123\""));
+        assertFalse(html.contains("{{ACTION_URL}}"));
+        assertTrue(ModelosEmail.conviteEquipe("<b>\"x\"", emailConfig).contains("&lt;b&gt;&quot;x&quot;"));
+    }
+
     private ConfiguracaoEmail construirConfiguracaoEmail() {
         ConfiguracaoEmail emailConfig = new ConfiguracaoEmail();
         emailConfig.setBaseUrl("http://localhost:3000");

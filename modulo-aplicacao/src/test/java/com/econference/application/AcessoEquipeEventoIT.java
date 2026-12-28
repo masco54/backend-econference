@@ -1,6 +1,7 @@
 package com.econference.application;
 
 import com.econference.EConferenceApplication;
+import com.econference.utilitario.contrato.PortaNotificacaoEmail;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
@@ -9,14 +10,21 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mail.MailPreparationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -27,6 +35,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class AcessoEquipeEventoIT {
+
+    @MockitoBean
+    private PortaNotificacaoEmail portaNotificacaoEmail;
 
     private static final String SENHA = "Senha@1234";
     private static final String CORPO_VALIDO = "{\"nome\":\"Congresso de Testes\",\"tipo\":\"CONGRESSO\",\"formato\":\"ONLINE\"}";
@@ -260,7 +271,34 @@ class AcessoEquipeEventoIT {
                 .andExpect(jsonPath("$.codigo").value("ERRO_VALIDACAO"));
     }
 
+    @Test
+    void convite_disparaEnvioDeEmailComTokenAposCommit() throws Exception {
+        Cookie organizador = usuarioComPapel("ORGANIZADOR");
+        String eventoId = criarEvento(organizador);
+
+        convidar(eventoId, organizador, "Envio.Equipe@Exemplo.COM").andExpect(status().isCreated());
+
+        verify(portaNotificacaoEmail, timeout(5000)).enviarConviteEquipe(eq("envio.equipe@exemplo.com"), anyString());
+    }
+
+    @Test
+    void falhaNoEnvioDeEmail_mantemConviteEEnviadoEm() throws Exception {
+        doThrow(new MailPreparationException("smtp indisponivel"))
+                .when(portaNotificacaoEmail).enviarConviteEquipe(anyString(), anyString());
+        Cookie organizador = usuarioComPapel("ORGANIZADOR");
+        String eventoId = criarEvento(organizador);
+
+        convidar(eventoId, organizador, "falha.equipe@exemplo.com").andExpect(status().isCreated());
+
+        verify(portaNotificacaoEmail, timeout(5000)).enviarConviteEquipe(eq("falha.equipe@exemplo.com"), anyString());
+        Integer convites = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM evento.convites_organizador "
+                + "WHERE evento_id = ? AND email = ? AND enviado_em IS NOT NULL",
+                Integer.class, UUID.fromString(eventoId), "falha.equipe@exemplo.com");
+        assertThat(convites).isEqualTo(1);
+    }
+
     private Cookie organizadorComEvento() throws Exception {
+
         return entrar(emailDo(criarUsuario("ORGANIZADOR")));
     }
 
