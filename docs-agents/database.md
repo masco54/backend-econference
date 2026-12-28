@@ -17,8 +17,9 @@ Regras:
 ## Perfis
 
 - Padrão: PostgreSQL 17 em `jdbc:postgresql://localhost:5432/econference` (`docker-compose.yml`), com schemas `autenticacao` e `evento` (Flyway: `spring.flyway.schemas`).
+- Local (`local`): H2 em arquivo `./armazenamento/h2/econference`, com `MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE`, para rodar sem Docker. As migrations V1 são as mesmas.
 - Testes de integração: PostgreSQL via Testcontainers (`application-test.yml`, URL `jdbc:tc:postgresql:17-alpine:///econference`).
-- Ambos usam `ddl-auto: validate`.
+- Todos os perfis usam `ddl-auto: validate`.
 
 ## Entidades
 

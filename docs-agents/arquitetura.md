@@ -23,6 +23,7 @@ Confirme em `modulo-*/pom.xml` antes de adicionar dependências.
   - `aplicacao.servico`: serviços e casos de uso (ex.: `ServicoSenha`, `ServicoAutenticacao`).
   - `configuracao`: segurança, JWT e bootstrap (ex.: `ConfiguracaoSeguranca`, `ExecutorBootstrapAdmin`).
   - `dominio`: entidades (ex.: `TokenRedefinicaoSenha`).
+- `com.econference.evento.*`: `adaptador.entrada.web` (controladores e DTOs), `adaptador.saida.persistencia`, `aplicacao.porta` (entrada e saída), `aplicacao.servico` (ex.: `ServicoChecklistPublicacao`), `configuracao`, `dominio` (ex.: `ChecklistPublicacao`).
 - `com.econference.aplicacao`: classe principal em `modulo-aplicacao`.
 
 ## Regras de dependência
@@ -30,6 +31,13 @@ Confirme em `modulo-*/pom.xml` antes de adicionar dependências.
 - Ports & Adapters: aplicação e domínio não dependem de web nem de persistência.
 - Contratos entre módulos ficam em `modulo-utilitario`. A implementação fica no módulo que a fornece e precisa de bean (`@Component`/`@Service`).
 - Bean ausente quebra o boot (`UnsatisfiedDependencyException`). Confirme a implementação antes de expor nova porta.
+
+## Perfis e configuração
+
+- Recursos em `modulo-aplicacao/src/main/resources`: `application.yml` (comum e padrão), `application-postgres.yml` (PostgreSQL), `application-local.yml` (H2 em arquivo e console em `/h2-console`) e `application-production.yml`.
+- `application.yml` define `spring.profiles.default: postgres` e o grupo `production` (que inclui `postgres`).
+- O console H2 é liberado em `ConfiguracaoSeguranca` (módulo de autenticação) via `PathRequest.toH2Console()`. Só existe com o perfil `local`.
+- O driver H2 é dependência `runtime` de `modulo-aplicacao/pom.xml`.
 
 ## Varredura do Spring
 
