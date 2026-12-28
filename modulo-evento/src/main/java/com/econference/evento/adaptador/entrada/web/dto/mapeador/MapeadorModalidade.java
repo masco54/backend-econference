@@ -15,6 +15,7 @@ public class MapeadorModalidade {
                 modalidade.getPreco(),
                 modalidade.getQuantidade(),
                 modalidade.getOrdem(),
-                modalidade.isAtiva());
+                modalidade.isAtiva(),
+                modalidade.getVagasOcupadas());
     }
 }

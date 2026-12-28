@@ -10,6 +10,7 @@ public record ModalidadeResposta(
         BigDecimal preco,
         int quantidade,
         int ordem,
-        boolean ativa
+        boolean ativa,
+        int vagasOcupadas
 ) {
 }

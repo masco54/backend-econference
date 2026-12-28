@@ -495,6 +495,30 @@ class EventoControladorIT {
     }
 
     @Test
+    void modalidades_publicadoPermiteAlternarAtivaSemAlterarOutrosCampos() throws Exception {
+        Cookie organizador = usuarioComPapel("ORGANIZADOR");
+        String eventoId = criarEvento(organizador);
+        var csrf = obterCsrf();
+        String modalidadeId = criarModalidadeAtiva(organizador, csrf, eventoId, "Ouvinte", 1);
+        jdbcTemplate.update("UPDATE evento.eventos SET status = 'PUBLICADO' WHERE id = ?", UUID.fromString(eventoId));
+
+        mockMvc.perform(put("/api/v1/eventos/" + eventoId + "/modalidades/" + modalidadeId)
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), organizador)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(modalidadeJson("Ouvinte", "GRATUITA", null, 50, 1, false)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ativa").value(false))
+                .andExpect(jsonPath("$.vagasOcupadas").value(0));
+
+        mockMvc.perform(put("/api/v1/eventos/" + eventoId + "/modalidades/" + modalidadeId)
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), organizador)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(modalidadeJson("Ouvinte", "GRATUITA", null, 50, 1, true)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ativa").value(true));
+    }
+
+    @Test
     void modalidades_encerrado_retorna409() throws Exception {
         Cookie organizador = usuarioComPapel("ORGANIZADOR");
         String eventoId = criarEvento(organizador);
