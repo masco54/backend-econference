@@ -16,3 +16,5 @@
 | :--- | :--- | :--- | :--- |
 | S00 | concluído (baseline registrado); C3 vermelho pré-existente | a registrar | ver `00-S00-harness.md` |
 | S01 a S37 | bloqueados: exigem C3 verde (falha pré-existente em `ConfiguracaoSeguranca`, decisão humana) | — | ver `00-S00-harness.md` |
+
+- 09-S09-S10-convites.md: S09 e S10 concluidos (commit 749cca0). Proximo: S11.
