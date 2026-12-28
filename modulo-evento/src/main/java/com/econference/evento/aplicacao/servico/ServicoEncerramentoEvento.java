@@ -22,14 +22,14 @@ public class ServicoEncerramentoEvento implements CasoUsoEncerrarEvento {
 
     private final PortaRepositorioEvento repositorioEvento;
     private final PortaUsuarioAtual usuarioAtual;
+    private final ServicoAcessoEvento acessoEvento;
     private final Clock relogio;
 
     @Override
     @Transactional
     public Evento encerrar(UUID eventoId) {
         UUID usuarioId = usuarioAtual.obterUsuarioAtual().id();
-        Evento evento = repositorioEvento.buscarDoOrganizador(eventoId, usuarioId)
-                .orElseThrow(() -> new RecursoNaoEncontradoExcecao("Evento", eventoId));
+        Evento evento = acessoEvento.exigirPrincipal(eventoId);
         evento.verificarEncerravel();
 
         Instant agora = Instant.now(relogio);

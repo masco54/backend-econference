@@ -1,5 +1,6 @@
 package com.econference.evento.aplicacao.servico;
 
+import com.econference.evento.aplicacao.porta.saida.PortaRepositorioConviteOrganizador;
 import com.econference.evento.aplicacao.porta.saida.PortaRepositorioEvento;
 import com.econference.evento.aplicacao.porta.saida.PortaRepositorioModalidade;
 import com.econference.evento.dominio.Evento;
@@ -35,8 +36,10 @@ class ServicoChecklistPublicacaoTest {
     private final PortaRepositorioModalidade repositorioModalidade = mock(PortaRepositorioModalidade.class);
     private final PortaIdentidadeUsuario identidadeUsuario = mock(PortaIdentidadeUsuario.class);
     private final PortaUsuarioAtual usuarioAtual = mock(PortaUsuarioAtual.class);
+    private final PortaRepositorioConviteOrganizador repositorioConvite = mock(PortaRepositorioConviteOrganizador.class);
     private final ServicoChecklistPublicacao servico = new ServicoChecklistPublicacao(
-            repositorioEvento, repositorioModalidade, identidadeUsuario, usuarioAtual,
+            repositorioEvento, repositorioModalidade, identidadeUsuario,
+            new ServicoAcessoEvento(repositorioEvento, repositorioConvite, usuarioAtual),
             Clock.fixed(AGORA, ZoneOffset.UTC));
 
     @BeforeEach
@@ -51,7 +54,7 @@ class ServicoChecklistPublicacaoTest {
         ModalidadeInscricao modalidade = mock(ModalidadeInscricao.class);
         when(modalidade.isAtiva()).thenReturn(true);
         when(usuarioAtual.obterUsuarioAtual()).thenReturn(new UsuarioAtual(organizadorId, Set.of("ORGANIZADOR")));
-        when(repositorioEvento.buscarDoOrganizador(eventoId, organizadorId)).thenReturn(Optional.of(evento));
+        when(repositorioEvento.buscarPorId(eventoId)).thenReturn(Optional.of(evento));
         when(repositorioEvento.publicarSeRascunho(eventoId, AGORA)).thenReturn(true);
         when(repositorioModalidade.listarDoEvento(eventoId)).thenReturn(List.of(modalidade));
     }

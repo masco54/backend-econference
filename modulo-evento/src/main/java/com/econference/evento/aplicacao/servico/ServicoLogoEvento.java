@@ -4,7 +4,6 @@ import com.econference.evento.aplicacao.porta.entrada.CasoUsoEnviarLogoEvento;
 import com.econference.evento.aplicacao.porta.entrada.CasoUsoObterLogoEvento;
 import com.econference.evento.aplicacao.porta.saida.PortaRepositorioEvento;
 import com.econference.evento.dominio.Evento;
-import com.econference.utilitario.contrato.PortaUsuarioAtual;
 import com.econference.utilitario.excecao.RecursoNaoEncontradoExcecao;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,15 +16,13 @@ import java.util.UUID;
 public class ServicoLogoEvento implements CasoUsoEnviarLogoEvento, CasoUsoObterLogoEvento {
 
     private final PortaRepositorioEvento repositorioEvento;
-    private final PortaUsuarioAtual usuarioAtual;
+    private final ServicoAcessoEvento acessoEvento;
     private final ServicoArmazenamentoLogo armazenamentoLogo;
 
     @Override
     @Transactional
     public Evento enviarLogo(UUID eventoId, byte[] conteudo) {
-        UUID usuarioId = usuarioAtual.obterUsuarioAtual().id();
-        Evento evento = repositorioEvento.buscarDoOrganizador(eventoId, usuarioId)
-                .orElseThrow(() -> new RecursoNaoEncontradoExcecao("Evento", eventoId));
+        Evento evento = acessoEvento.exigirOrganizador(eventoId);
         evento.verificarEditavel();
 
         String anterior = evento.getLogoCaminho();

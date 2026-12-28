@@ -32,6 +32,7 @@ public class ServicoEvento implements CasoUsoCriarRascunhoEvento, CasoUsoConsult
 
     private final PortaRepositorioEvento repositorioEvento;
     private final PortaUsuarioAtual usuarioAtual;
+    private final ServicoAcessoEvento acessoEvento;
     private final Clock relogio;
 
     @Override
@@ -65,17 +66,13 @@ public class ServicoEvento implements CasoUsoCriarRascunhoEvento, CasoUsoConsult
     @Override
     @Transactional(readOnly = true)
     public Evento obterMeuEvento(UUID eventoId) {
-        UUID usuarioId = usuarioAtual.obterUsuarioAtual().id();
-        return repositorioEvento.buscarDoOrganizador(eventoId, usuarioId)
-                .orElseThrow(() -> new RecursoNaoEncontradoExcecao("Evento", eventoId));
+        return acessoEvento.exigirOrganizador(eventoId);
     }
 
     @Override
     @Transactional
     public Evento atualizarConfiguracaoBasica(UUID eventoId, ConfiguracaoBasicaEvento configuracao) {
-        UUID usuarioId = usuarioAtual.obterUsuarioAtual().id();
-        Evento evento = repositorioEvento.buscarDoOrganizador(eventoId, usuarioId)
-                .orElseThrow(() -> new RecursoNaoEncontradoExcecao("Evento", eventoId));
+        Evento evento = acessoEvento.exigirOrganizador(eventoId);
         evento.substituirConfiguracaoBasica(configuracao);
         return repositorioEvento.salvar(evento);
     }

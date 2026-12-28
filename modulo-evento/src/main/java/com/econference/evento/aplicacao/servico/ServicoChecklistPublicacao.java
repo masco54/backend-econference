@@ -8,7 +8,6 @@ import com.econference.evento.dominio.ChecklistPublicacao;
 import com.econference.evento.dominio.Evento;
 import com.econference.utilitario.contrato.PortaIdentidadeUsuario;
 import com.econference.utilitario.contrato.PortaIdentidadeUsuario.IdentidadeUsuario;
-import com.econference.utilitario.contrato.PortaUsuarioAtual;
 import com.econference.utilitario.excecao.ConflitoNegocioExcecao;
 import com.econference.utilitario.excecao.RecursoNaoEncontradoExcecao;
 import lombok.RequiredArgsConstructor;
@@ -28,20 +27,20 @@ public class ServicoChecklistPublicacao implements CasoUsoConsultarChecklistPubl
     private final PortaRepositorioEvento repositorioEvento;
     private final PortaRepositorioModalidade repositorioModalidade;
     private final PortaIdentidadeUsuario identidadeUsuario;
-    private final PortaUsuarioAtual usuarioAtual;
+    private final ServicoAcessoEvento acessoEvento;
     private final Clock relogio;
 
     @Override
     @Transactional(readOnly = true)
     public ChecklistPublicacao consultarChecklist(UUID eventoId) {
-        Evento evento = buscarEventoDoOrganizador(eventoId);
+        Evento evento = acessoEvento.exigirOrganizador(eventoId);
         return calcularChecklist(evento, Instant.now(relogio));
     }
 
     @Override
     @Transactional
     public Evento publicar(UUID eventoId) {
-        Evento evento = buscarEventoDoOrganizador(eventoId);
+        Evento evento = acessoEvento.exigirPrincipal(eventoId);
         evento.verificarPublicavel();
         Instant agora = Instant.now(relogio);
 
@@ -59,7 +58,8 @@ public class ServicoChecklistPublicacao implements CasoUsoConsultarChecklistPubl
                     "Somente evento em rascunho pode ser publicado");
         }
         log.info("evento.publicado eventoId={} instante={}", eventoId, agora);
-        return buscarEventoDoOrganizador(eventoId);
+        return repositorioEvento.buscarPorId(eventoId)
+                .orElseThrow(() -> new RecursoNaoEncontradoExcecao("Evento", eventoId));
     }
 
     private ChecklistPublicacao calcularChecklist(Evento evento, Instant agora) {
@@ -68,12 +68,6 @@ public class ServicoChecklistPublicacao implements CasoUsoConsultarChecklistPubl
         boolean possuiModalidadeAtiva = repositorioModalidade.listarDoEvento(evento.getId()).stream()
                 .anyMatch(modalidade -> modalidade.isAtiva());
         return ChecklistPublicacao.calcular(evento, organizador.emailVerificado(), possuiModalidadeAtiva, agora);
-    }
-
-    private Evento buscarEventoDoOrganizador(UUID eventoId) {
-        UUID usuarioId = usuarioAtual.obterUsuarioAtual().id();
-        return repositorioEvento.buscarDoOrganizador(eventoId, usuarioId)
-                .orElseThrow(() -> new RecursoNaoEncontradoExcecao("Evento", eventoId));
     }
 
 }
