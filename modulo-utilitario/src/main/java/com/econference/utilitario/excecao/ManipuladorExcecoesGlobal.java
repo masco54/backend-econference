@@ -6,6 +6,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -79,9 +82,32 @@ public class ManipuladorExcecoesGlobal {
 
     @ExceptionHandler(AcessoNegadoExcecao.class)
     public ResponseEntity<RespostaErro> handleForbidden(AcessoNegadoExcecao ex) {
-        log.warn("Acesso negado: {}", ex.getMessage());
+        log.warn("Acesso negado {}: {}", ex.getCodigo(), ex.getMessage());
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body(new RespostaErro(ex.getMessage(), "ACESSO_NEGADO"));
+                .body(new RespostaErro(ex.getMessage(), ex.getCodigo()));
+    }
+
+    @ExceptionHandler(ErroRequisicaoExcecao.class)
+    public ResponseEntity<RespostaErro> handleErroRequisicao(ErroRequisicaoExcecao ex) {
+        log.warn("Erro de requisição {}: {}", ex.getCodigo(), ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new RespostaErro(ex.getMessage(), ex.getCodigo(), ex.getDetalhes()));
+    }
+
+    /** JSON malformado ou tipo incompatível no corpo. */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<RespostaErro> handleCorpoIlegivel(HttpMessageNotReadableException ex) {
+        log.warn("Corpo da requisição ilegível: {}", ex.getMostSpecificCause().getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new RespostaErro("Corpo da requisição inválido", "ERRO_VALIDACAO"));
+    }
+
+    /** Parâmetro de caminho ou de consulta com tipo inválido, como UUID malformado. */
+    @ExceptionHandler({MethodArgumentTypeMismatchException.class, MissingServletRequestParameterException.class})
+    public ResponseEntity<RespostaErro> handleParametroInvalido(Exception ex) {
+        log.warn("Parâmetro inválido: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new RespostaErro("Parâmetro inválido", "ERRO_VALIDACAO"));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
