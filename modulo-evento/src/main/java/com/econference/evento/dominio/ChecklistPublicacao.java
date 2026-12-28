@@ -13,9 +13,8 @@ public record ChecklistPublicacao(List<Item> itens) {
     public record Item(String codigo, boolean concluido, String mensagem) {
     }
 
-    public static ChecklistPublicacao calcular(Evento evento, boolean nomeOrganizadorCompleto,
-                                               boolean emailVerificado, boolean possuiModalidadeAtiva,
-                                               Instant agora) {
+    public static ChecklistPublicacao calcular(Evento evento, boolean emailVerificado,
+                                               boolean possuiModalidadeAtiva, Instant agora) {
         boolean presencialOuHibrido = evento.getFormato() == FormatoEvento.PRESENCIAL
                 || evento.getFormato() == FormatoEvento.HIBRIDO;
 
@@ -34,8 +33,6 @@ public record ChecklistPublicacao(List<Item> itens) {
         }
         itens.add(item("FORMATO", evento.getFormato() != null, "Escolha o formato do evento"));
         itens.add(item("MODALIDADE_ATIVA", possuiModalidadeAtiva, "Cadastre ao menos uma modalidade ativa"));
-        itens.add(item("NOME_ORGANIZADOR", nomeOrganizadorCompleto,
-                "Informe nome e sobrenome do organizador"));
         itens.add(item("EMAIL_VERIFICADO", emailVerificado, "Verifique o e-mail do organizador"));
         return new ChecklistPublicacao(List.copyOf(itens));
     }

@@ -5,6 +5,7 @@ import com.econference.utilitario.excecao.RespostaErro;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.security.servlet.PathRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -17,6 +18,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.web.cors.CorsConfiguration;
@@ -43,13 +45,16 @@ public class ConfiguracaoSeguranca {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http, RequestAttributeSecurityContextRepository securityContextRepository) throws Exception {
         var repositorioCsrf = CookieCsrfTokenRepository.withHttpOnlyFalse();
         repositorioCsrf.setHeaderName("X-XSRF-TOKEN");
 
         http
-            .csrf(csrf -> csrf.csrfTokenRepository(repositorioCsrf))
+            .csrf(csrf -> csrf.csrfTokenRepository(repositorioCsrf)
+                .ignoringRequestMatchers(PathRequest.toH2Console()))
             .cors(cors -> cors.configurationSource(authCorsConfigurationSource()))
+            .securityContext(context -> context.securityContextRepository(securityContextRepository))
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .exceptionHandling(ex -> ex
                 .authenticationEntryPoint((request, response, authException) -> escreverErro(
@@ -65,6 +70,7 @@ public class ConfiguracaoSeguranca {
                     }
                 }))
             .authorizeHttpRequests(auth -> auth
+                .requestMatchers(PathRequest.toH2Console()).permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers(
                     "/api/v1/autenticacao/csrf",
@@ -87,6 +93,11 @@ public class ConfiguracaoSeguranca {
             .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()));
 
         return http.build();
+    }
+
+    @Bean
+    public static RequestAttributeSecurityContextRepository securityContextRepository() {
+        return new RequestAttributeSecurityContextRepository();
     }
 
     @Bean

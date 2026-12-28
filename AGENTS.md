@@ -33,7 +33,7 @@ mvn -B -DskipTests package
 # Compilar main e testes
 mvn -B -q clean test-compile
 
-# Executar o jar (requer `docker compose up -d`; PostgreSQL é o perfil padrão)
+# Executar o jar (requer `docker compose up -d`; PostgreSQL é o perfil padrão; use `--spring.profiles.active=local` para H2 sem Docker)
 java -jar modulo-aplicacao\target\econference-modulo-aplicacao-0.0.1-SNAPSHOT.jar
 
 # Health check

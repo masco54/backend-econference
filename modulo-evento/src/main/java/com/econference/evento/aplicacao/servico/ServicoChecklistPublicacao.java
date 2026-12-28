@@ -65,11 +65,9 @@ public class ServicoChecklistPublicacao implements CasoUsoConsultarChecklistPubl
     private ChecklistPublicacao calcularChecklist(Evento evento, Instant agora) {
         IdentidadeUsuario organizador = identidadeUsuario.findById(evento.getOrganizadorId())
                 .orElseThrow(() -> new RecursoNaoEncontradoExcecao("Organizador", evento.getOrganizadorId()));
-        boolean nomeCompleto = preenchido(organizador.firstName()) && preenchido(organizador.lastName());
         boolean possuiModalidadeAtiva = repositorioModalidade.listarDoEvento(evento.getId()).stream()
                 .anyMatch(modalidade -> modalidade.isAtiva());
-        return ChecklistPublicacao.calcular(evento, nomeCompleto, organizador.emailVerificado(),
-                possuiModalidadeAtiva, agora);
+        return ChecklistPublicacao.calcular(evento, organizador.emailVerificado(), possuiModalidadeAtiva, agora);
     }
 
     private Evento buscarEventoDoOrganizador(UUID eventoId) {
@@ -78,7 +76,4 @@ public class ServicoChecklistPublicacao implements CasoUsoConsultarChecklistPubl
                 .orElseThrow(() -> new RecursoNaoEncontradoExcecao("Evento", eventoId));
     }
 
-    private static boolean preenchido(String valor) {
-        return valor != null && !valor.isBlank();
-    }
 }

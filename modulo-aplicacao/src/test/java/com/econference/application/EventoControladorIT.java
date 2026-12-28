@@ -28,6 +28,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -193,6 +194,8 @@ class EventoControladorIT {
                                 + "\"tema\":\"Tema do evento\",\"sigla\":\"CAT\","
                                 + "\"dataInicio\":\"2026-12-31T23:30:00-03:00\",\"dataTermino\":\"2027-01-02T10:00:00-03:00\"}"))
                 .andExpect(status().isOk())
+                .andExpect(cookie().doesNotExist("XSRF-TOKEN"))
+                .andExpect(resultado -> assertThat(resultado.getRequest().getSession(false)).isNull())
                 .andExpect(jsonPath("$.nome").value("Congresso Atualizado"))
                 .andExpect(jsonPath("$.tipo").value("WORKSHOP"))
                 .andExpect(jsonPath("$.sigla").value("CAT"))
@@ -204,9 +207,20 @@ class EventoControladorIT {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nome\":\"Congresso Atualizado\",\"tipo\":\"WORKSHOP\"}"))
                 .andExpect(status().isOk())
+                .andExpect(cookie().doesNotExist("XSRF-TOKEN"))
                 .andExpect(jsonPath("$.tema").doesNotExist())
                 .andExpect(jsonPath("$.sigla").doesNotExist())
                 .andExpect(jsonPath("$.dataInicio").doesNotExist());
+
+        mockMvc.perform(put("/api/v1/eventos/" + eventoId)
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(organizador)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Congresso Atualizado\",\"tipo\":\"WORKSHOP\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.codigo").value("CSRF_INVALIDO"));
+
+        mockMvc.perform(get("/api/v1/eventos/" + eventoId))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

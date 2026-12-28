@@ -15,6 +15,7 @@ import org.slf4j.MDC;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
+import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -32,6 +33,7 @@ public class FiltroAutenticacaoJwt extends OncePerRequestFilter {
     private final ServicoJwt jwtService;
     private final PortaRepositorioUsuario userRepositoryPort;
     private final PortaRepositorioSessaoUsuario userSessionRepositoryPort;
+    private final RequestAttributeSecurityContextRepository securityContextRepository;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -67,7 +69,10 @@ public class FiltroAutenticacaoJwt extends OncePerRequestFilter {
         var authentication = new UsernamePasswordAuthenticationToken(
                 principal, null, principal.getAuthorities());
         authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-        SecurityContextHolder.getContext().setAuthentication(authentication);
+        var context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(authentication);
+        SecurityContextHolder.setContext(context);
+        securityContextRepository.saveContext(context, request, response);
 
         // Enriquece o MDC com o usuário autenticado para que os logs seguintes o incluam
         MDC.put(FiltroLogMdc.MDC_USER_ID, user.getId().toString());

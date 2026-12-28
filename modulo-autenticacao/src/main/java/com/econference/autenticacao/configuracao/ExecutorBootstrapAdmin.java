@@ -74,8 +74,8 @@ public class ExecutorBootstrapAdmin implements ApplicationRunner {
 
     private void createBootstrapAdmin() {
         Set<PapelUsuario> roles = new HashSet<>();
-        roles.add(PapelUsuario.ADMIN);
-        roles.add(PapelUsuario.PARTICIPANT);
+        roles.add(PapelUsuario.ADMINISTRADOR);
+        roles.add(PapelUsuario.PARTICIPANTE);
 
         Usuario user = Usuario.builder()
                 .primeiroNome(firstName.trim())
@@ -104,11 +104,11 @@ public class ExecutorBootstrapAdmin implements ApplicationRunner {
             changed = true;
         }
 
-        if (user.getPapeis().add(PapelUsuario.ADMIN)) {
+        if (user.getPapeis().add(PapelUsuario.ADMINISTRADOR)) {
             changed = true;
         }
 
-        if (user.getPapeis().add(PapelUsuario.PARTICIPANT)) {
+        if (user.getPapeis().add(PapelUsuario.PARTICIPANTE)) {
             changed = true;
         }
 

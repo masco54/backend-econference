@@ -5,6 +5,7 @@ Governança e limites de atuação estão em `RULES.md`. Este documento cobre ap
 ## Evidências
 
 - Autenticação por JWT em cookie `auth_token`, com filtro `FiltroAutenticacaoJwt` e serviço `ServicoJwt` (`modulo-autenticacao`).
+- O contexto JWT é armazenado apenas nos atributos da requisição; a aplicação continua stateless e não invalida o cookie CSRF a cada operação autenticada.
 - Hash de senha com `BCryptPasswordEncoder` (`ConfiguracaoSeguranca`).
 - Sessões invalidadas no logout (README).
 - Cookie com `HttpOnly; Secure; SameSite=Lax` (README). Requisições autenticadas exigem `withCredentials: true`.

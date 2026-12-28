@@ -16,19 +16,20 @@ class ChecklistPublicacaoTest {
     void eventoCompletoEstaProntoParaPublicacao() {
         Evento evento = eventoCompleto(FormatoEvento.ONLINE);
 
-        ChecklistPublicacao checklist = calcular(evento, true, true, true);
+        ChecklistPublicacao checklist = calcular(evento, true, true);
 
         assertThat(checklist.completo()).isTrue();
         assertThat(checklist.pendentes()).isEmpty();
+        assertThat(codigos(checklist)).doesNotContain("NOME_ORGANIZADOR");
     }
 
     @Test
     void itemLocalSoExisteParaPresencialOuHibrido() {
-        assertThat(codigos(calcular(eventoCompleto(FormatoEvento.ONLINE), true, true, true)))
+        assertThat(codigos(calcular(eventoCompleto(FormatoEvento.ONLINE), true, true)))
                 .doesNotContain("LOCAL");
-        assertThat(codigos(calcular(eventoCompleto(FormatoEvento.PRESENCIAL), true, true, true)))
+        assertThat(codigos(calcular(eventoCompleto(FormatoEvento.PRESENCIAL), true, true)))
                 .contains("LOCAL");
-        assertThat(codigos(calcular(eventoCompleto(FormatoEvento.HIBRIDO), true, true, true)))
+        assertThat(codigos(calcular(eventoCompleto(FormatoEvento.HIBRIDO), true, true)))
                 .contains("LOCAL");
     }
 
@@ -40,13 +41,13 @@ class ChecklistPublicacaoTest {
         Evento hojeEmSaoPaulo = eventoCompleto(FormatoEvento.ONLINE);
         hojeEmSaoPaulo.setDataInicioUtc(Instant.parse("2026-06-10T15:00:00Z"));
 
-        assertThat(pendentes(calcular(ontemEmSaoPaulo, true, true, true))).contains("DATA_INICIO");
-        assertThat(pendentes(calcular(hojeEmSaoPaulo, true, true, true))).doesNotContain("DATA_INICIO");
+        assertThat(pendentes(calcular(ontemEmSaoPaulo, true, true))).contains("DATA_INICIO");
+        assertThat(pendentes(calcular(hojeEmSaoPaulo, true, true))).doesNotContain("DATA_INICIO");
     }
 
     @Test
     void emailNaoVerificadoApareceComoPendencia() {
-        ChecklistPublicacao checklist = calcular(eventoCompleto(FormatoEvento.ONLINE), true, false, true);
+        ChecklistPublicacao checklist = calcular(eventoCompleto(FormatoEvento.ONLINE), false, true);
 
         assertThat(checklist.completo()).isFalse();
         assertThat(checklist.pendentes())
@@ -54,9 +55,8 @@ class ChecklistPublicacaoTest {
                 .containsExactly("EMAIL_VERIFICADO");
     }
 
-    private static ChecklistPublicacao calcular(Evento evento, boolean nomeCompleto, boolean emailVerificado,
-                                                boolean modalidadeAtiva) {
-        return ChecklistPublicacao.calcular(evento, nomeCompleto, emailVerificado, modalidadeAtiva, AGORA);
+    private static ChecklistPublicacao calcular(Evento evento, boolean emailVerificado, boolean modalidadeAtiva) {
+        return ChecklistPublicacao.calcular(evento, emailVerificado, modalidadeAtiva, AGORA);
     }
 
     private static List<String> codigos(ChecklistPublicacao checklist) {

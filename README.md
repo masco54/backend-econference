@@ -10,10 +10,11 @@ Monólito modular com Spring Boot 3.4 + Java 24.
 | `modulo-autenticacao` | Autenticação, JWT, usuários |
 | `application` | Ponto de entrada – monta os módulos |
 
-## Rodar local (H2 em memória)
+## Rodar local (PostgreSQL via Docker)
 
 ```bash
-./mvnw spring-boot:run -pl application
+docker compose up -d
+mvn spring-boot:run -pl modulo-aplicacao
 ```
 
 Ao subir localmente, a aplicação cria um usuário administrador bootstrap se ele ainda não existir:
@@ -30,19 +31,29 @@ Você pode sobrescrever ou desabilitar esse bootstrap via variáveis de ambiente
 - `BOOTSTRAP_ADMIN_LAST_NAME=...`
 - `BOOTSTRAP_ADMIN_PHONE=...`
 
-Se já existir um usuário com o mesmo email, o bootstrap apenas garante os papéis `ADMIN` e `PARTICIPANT` e marca o email como verificado; a senha configurada vale para a primeira criação.
+Se já existir um usuário com o mesmo email, o bootstrap apenas garante os papéis `ADMINISTRADOR` e `PARTICIPANTE` e marca o email como verificado; a senha configurada vale para a primeira criação.
 
-## Rodar local com PostgreSQL
+## Rodar local com H2 (sem Docker)
+
+```bash
+mvn spring-boot:run -pl modulo-aplicacao -Dspring-boot.run.profiles=local
+```
+
+O banco H2 fica em arquivo em `modulo-aplicacao/armazenamento/h2/` (perfil `local`, `application-local.yml`).
+
+## Rodar local com PostgreSQL (padrão)
 
 ```bash
 docker compose up -d
-./mvnw spring-boot:run -pl application -Dspring-boot.run.profiles=postgres
+mvn spring-boot:run -pl modulo-aplicacao
 ```
+
+Configuração em `application-postgres.yml`. O perfil `production` inclui `postgres` automaticamente.
 
 ## Build
 
 ```bash
-./mvnw clean package
+mvn -B clean package
 ```
 
 ## Endpoints de health por módulo
@@ -76,7 +87,7 @@ docker compose up -d
 
 ### Papéis Disponíveis
 
-`PARTICIPANT`, `ORGANIZER`, `REVIEWER`, `ADMIN`
+`PARTICIPANTE`, `ORGANIZADOR`, `REVISOR`, `ADMINISTRADOR`
 
 ### Configuração SMTP
 
