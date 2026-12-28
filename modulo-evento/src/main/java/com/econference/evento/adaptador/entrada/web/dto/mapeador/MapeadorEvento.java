@@ -5,10 +5,12 @@ import com.econference.evento.adaptador.entrada.web.dto.resposta.ChecklistRespos
 import com.econference.evento.adaptador.entrada.web.dto.resposta.EventoResposta;
 import com.econference.evento.adaptador.entrada.web.dto.resposta.EventoResumoResposta;
 import com.econference.evento.adaptador.entrada.web.dto.resposta.PaginaEventosResposta;
+import com.econference.evento.adaptador.entrada.web.dto.resposta.PeriodoInscricaoResposta;
 import com.econference.evento.dominio.ChecklistPublicacao;
 import com.econference.evento.dominio.Evento;
 import com.econference.evento.dominio.PaginaEventos;
 import com.econference.evento.dominio.PaginaMeusEventos;
+import com.econference.evento.dominio.PeriodoInscricao;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -88,6 +90,15 @@ public class MapeadorEvento {
                 .toList();
         return new PaginaEventosResposta(itens, pagina.pagina(), pagina.tamanho(),
                 pagina.totalItens(), pagina.totalPaginas());
+    }
+
+    public PeriodoInscricaoResposta paraPeriodoResposta(Evento evento) {
+        PeriodoInscricao periodo = evento.periodoInscricao();
+        return new PeriodoInscricaoResposta(
+                periodo.inicio(),
+                periodo.termino(),
+                periodo.prorrogacao(),
+                periodo.encerramentoEfetivo());
     }
 
     private String urlLogo(Evento evento) {

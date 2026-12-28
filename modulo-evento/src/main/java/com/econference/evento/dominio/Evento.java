@@ -2,6 +2,7 @@ package com.econference.evento.dominio;
 
 import com.econference.utilitario.dominio.EntidadeBase;
 import com.econference.utilitario.excecao.ConflitoNegocioExcecao;
+import com.econference.utilitario.excecao.ErroRequisicaoExcecao;
 import com.econference.utilitario.excecao.NegocioExcecao;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -14,6 +15,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 
 @Entity
@@ -70,6 +73,15 @@ public class Evento extends EntidadeBase {
 
     @Column(name = "encerrado_em")
     private Instant encerradoEm;
+
+    @Column(name = "inscricao_inicio_utc")
+    private Instant inscricaoInicioUtc;
+
+    @Column(name = "inscricao_termino_utc")
+    private Instant inscricaoTerminoUtc;
+
+    @Column(name = "inscricao_prorrogacao_utc")
+    private Instant inscricaoProrrogacaoUtc;
 
     public static Evento novoRascunho(UUID organizadorId, String nome, TipoEvento tipo, FormatoEvento formato) {
         Evento evento = new Evento();
@@ -131,6 +143,73 @@ public class Evento extends EntidadeBase {
     public void definirLogo(String nomeArquivo) {
         verificarEditavel();
         this.logoCaminho = nomeArquivo;
+    }
+
+    /**
+     * Substitui o período de inscrição inteiro (SPEC-API-09, SPEC-RN-10 a 13, 31 a 33).
+     * Em evento publicado só é aceito uma vez, quando ainda não há período gravado (SPEC-DEC-16).
+     */
+    public void substituirPeriodoInscricao(PeriodoInscricao periodo, Instant agora) {
+        verificarNaoEncerrado();
+        if (isPublicado() && inscricaoInicioUtc != null) {
+            throw new ConflitoNegocioExcecao("EVENTO_PUBLICADO_IMUTAVEL",
+                    "Evento publicado com período de inscrição não pode ter o período alterado");
+        }
+
+        Map<String, String> erros = new LinkedHashMap<>();
+        if (isPublicado() && (periodo.inicio() == null || periodo.termino() == null)) {
+            erros.put("inicio", "Início e término são obrigatórios em evento publicado");
+            erros.put("termino", "Início e término são obrigatórios em evento publicado");
+        }
+        if (periodo.termino() != null && periodo.inicio() == null) {
+            erros.put("termino", "Término exige início");
+        }
+        if (periodo.prorrogacao() != null && periodo.termino() == null) {
+            erros.put("prorrogacao", "Prorrogação exige término");
+        }
+        if (!erros.isEmpty()) {
+            throw new ErroRequisicaoExcecao("PERIODO_INVALIDO", "Período de inscrição inválido", erros);
+        }
+
+        boolean informaAlgumCampo = periodo.inicio() != null || periodo.termino() != null
+                || periodo.prorrogacao() != null;
+        if (informaAlgumCampo && dataInicioUtc == null) {
+            throw new ConflitoNegocioExcecao("EVENTO_SEM_DATA_INICIO",
+                    "Defina a data de início do evento antes de configurar o período de inscrição");
+        }
+
+        if (periodo.inicio() != null && periodo.termino() != null
+                && !periodo.termino().isAfter(periodo.inicio())) {
+            erros.put("termino", "Término deve ser posterior ao início da inscrição");
+        }
+        if (periodo.termino() != null && periodo.prorrogacao() != null
+                && !periodo.prorrogacao().isAfter(periodo.termino())) {
+            erros.put("prorrogacao", "Prorrogação deve ser posterior ao término da inscrição");
+        }
+        if (dataInicioUtc != null) {
+            if (periodo.termino() != null && periodo.termino().isAfter(dataInicioUtc)) {
+                erros.put("termino", "Término não pode ser posterior ao início do evento");
+            }
+            if (periodo.prorrogacao() != null && periodo.prorrogacao().isAfter(dataInicioUtc)) {
+                erros.put("prorrogacao", "Prorrogação não pode ser posterior ao início do evento");
+            }
+        }
+        if (!erros.isEmpty()) {
+            throw new ErroRequisicaoExcecao("PERIODO_INVALIDO", "Período de inscrição inválido", erros);
+        }
+
+        if (periodo.prorrogacao() != null && !periodo.prorrogacao().isAfter(agora)) {
+            throw new ErroRequisicaoExcecao("PRORROGACAO_NO_PASSADO",
+                    "A prorrogação deve ser uma data futura", null);
+        }
+
+        this.inscricaoInicioUtc = periodo.inicio();
+        this.inscricaoTerminoUtc = periodo.termino();
+        this.inscricaoProrrogacaoUtc = periodo.prorrogacao();
+    }
+
+    public PeriodoInscricao periodoInscricao() {
+        return new PeriodoInscricao(inscricaoInicioUtc, inscricaoTerminoUtc, inscricaoProrrogacaoUtc);
     }
 
     public void substituirConfiguracaoBasica(ConfiguracaoBasicaEvento configuracao) {
