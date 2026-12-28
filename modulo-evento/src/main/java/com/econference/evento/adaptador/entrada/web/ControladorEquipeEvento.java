@@ -37,4 +37,14 @@ public class ControladorEquipeEvento {
         var convite = equipe.convidar(eventoId, requisicao.email());
         return ResponseEntity.status(HttpStatus.CREATED).body(mapeador.paraResposta(convite));
     }
+
+    @PostMapping("/convites/{conviteId}/reenvio")
+    public ConviteResposta reenviar(@PathVariable UUID eventoId, @PathVariable UUID conviteId) {
+        return mapeador.paraResposta(equipe.reenviar(eventoId, conviteId));
+    }
+
+    @PostMapping("/convites/{conviteId}/revogacao")
+    public ConviteResposta revogar(@PathVariable UUID eventoId, @PathVariable UUID conviteId) {
+        return mapeador.paraResposta(equipe.revogar(eventoId, conviteId));
+    }
 }

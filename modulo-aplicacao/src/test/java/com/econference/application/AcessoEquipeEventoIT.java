@@ -297,6 +297,138 @@ class AcessoEquipeEventoIT {
         assertThat(convites).isEqualTo(1);
     }
 
+    @Test
+    void reenvio_renovaTokenEPrazo_enviaEmailEAuditaREENVIADO() throws Exception {
+        Cookie organizador = organizadorComEvento();
+        String eventoId = criarEvento(organizador);
+        convidar(eventoId, organizador, "reenvio@exemplo.com").andExpect(status().isCreated());
+        String conviteId = conviteIdDe(eventoId, "reenvio@exemplo.com");
+        String hashAntigo = hashDo(conviteId);
+
+        Csrf csrf = obterCsrf();
+        mockMvc.perform(post("/api/v1/eventos/" + eventoId + "/equipe/convites/" + conviteId + "/reenvio")
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), organizador))
+                .andExpect(status().isOk());
+
+        assertThat(hashDo(conviteId)).isNotEqualTo(hashAntigo);
+        verify(portaNotificacaoEmail, timeout(5000).times(2))
+                .enviarConviteEquipe(eq("reenvio@exemplo.com"), anyString());
+        Integer reenvios = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM evento.auditoria_equipe WHERE evento_id = ? AND acao = 'REENVIADO'",
+                Integer.class, UUID.fromString(eventoId));
+        assertThat(reenvios).isEqualTo(1);
+    }
+
+    @Test
+    void reenvio_expirado_voltaAPendente_eAceitoOuRevogadoNaoPodeSerReenviado() throws Exception {
+        Cookie organizador = organizadorComEvento();
+        String eventoId = criarEvento(organizador);
+        convidar(eventoId, organizador, "expirado@exemplo.com").andExpect(status().isCreated());
+        String expiradoId = conviteIdDe(eventoId, "expirado@exemplo.com");
+        jdbcTemplate.update("UPDATE evento.convites_organizador SET expira_em = now() - interval '1 day' WHERE id = ?",
+                UUID.fromString(expiradoId));
+
+        Csrf csrf = obterCsrf();
+        mockMvc.perform(post("/api/v1/eventos/" + eventoId + "/equipe/convites/" + expiradoId + "/reenvio")
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), organizador))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.situacao").value("PENDENTE"));
+
+        UUID aceitoId = criarUsuario("ORGANIZADOR");
+        semearConvite(eventoId, aceitoId, "ACEITO");
+        mockMvc.perform(post("/api/v1/eventos/" + eventoId + "/equipe/convites/" + conviteIdDe(eventoId, emailDo(aceitoId)) + "/reenvio")
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), organizador))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("CONVITE_SITUACAO_INVALIDA"));
+    }
+
+    @Test
+    void reenvio_emEventoEncerrado_retorna409EVENTO_ENCERRADO() throws Exception {
+        Cookie organizador = organizadorComEvento();
+        String eventoId = criarEvento(organizador);
+        convidar(eventoId, organizador, "encerrado@exemplo.com").andExpect(status().isCreated());
+        String conviteId = conviteIdDe(eventoId, "encerrado@exemplo.com");
+        jdbcTemplate.update("UPDATE evento.eventos SET status = 'ENCERRADO', encerrado_em = now() WHERE id = ?",
+                UUID.fromString(eventoId));
+
+        Csrf csrf = obterCsrf();
+        mockMvc.perform(post("/api/v1/eventos/" + eventoId + "/equipe/convites/" + conviteId + "/reenvio")
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), organizador))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("EVENTO_ENCERRADO"));
+    }
+
+    @Test
+    void revogacao_aceito_retorna404AoConvidado_contaPermanece_eNaoPodeRevogarDeNovo() throws Exception {
+        Cookie organizador = organizadorComEvento();
+        String eventoId = criarEvento(organizador);
+        UUID convidadoId = criarUsuario("ORGANIZADOR");
+        Cookie convidado = entrar(emailDo(convidadoId));
+        semearConvite(eventoId, convidadoId, "ACEITO");
+        String conviteId = conviteIdDe(eventoId, emailDo(convidadoId));
+        mockMvc.perform(get("/api/v1/eventos/" + eventoId).cookie(convidado)).andExpect(status().isOk());
+
+        String senhaAntes = jdbcTemplate.queryForObject(
+                "SELECT hash_senha FROM autenticacao.usuarios WHERE id = ?", String.class, convidadoId);
+        Csrf csrf = obterCsrf();
+        mockMvc.perform(post("/api/v1/eventos/" + eventoId + "/equipe/convites/" + conviteId + "/revogacao")
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), organizador))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.situacao").value("REVOGADO"));
+
+        mockMvc.perform(get("/api/v1/eventos/" + eventoId).cookie(convidado)).andExpect(status().isNotFound());
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT hash_senha FROM autenticacao.usuarios WHERE id = ?", String.class, convidadoId))
+                .isEqualTo(senhaAntes);
+        Integer revogacoes = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM evento.auditoria_equipe WHERE evento_id = ? AND acao = 'REVOGADO'",
+                Integer.class, UUID.fromString(eventoId));
+        assertThat(revogacoes).isEqualTo(1);
+
+        mockMvc.perform(post("/api/v1/eventos/" + eventoId + "/equipe/convites/" + conviteId + "/revogacao")
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), organizador))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("CONVITE_SITUACAO_INVALIDA"));
+    }
+
+    @Test
+    void revogacao_pendente_permitidaMesmoEmEventoEncerrado() throws Exception {
+        Cookie organizador = organizadorComEvento();
+        String eventoId = criarEvento(organizador);
+        convidar(eventoId, organizador, "revogar@exemplo.com").andExpect(status().isCreated());
+        String conviteId = conviteIdDe(eventoId, "revogar@exemplo.com");
+        jdbcTemplate.update("UPDATE evento.eventos SET status = 'ENCERRADO', encerrado_em = now() WHERE id = ?",
+                UUID.fromString(eventoId));
+
+        Csrf csrf = obterCsrf();
+        mockMvc.perform(post("/api/v1/eventos/" + eventoId + "/equipe/convites/" + conviteId + "/revogacao")
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), organizador))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.situacao").value("REVOGADO"));
+    }
+
+    @Test
+    void reenviarERevogar_somenteOPrincipal() throws Exception {
+        Cookie organizador = organizadorComEvento();
+        String eventoId = criarEvento(organizador);
+        convidar(eventoId, organizador, "restrito@exemplo.com").andExpect(status().isCreated());
+        String conviteId = conviteIdDe(eventoId, "restrito@exemplo.com");
+        UUID convidadoId = criarUsuario("ORGANIZADOR");
+        Cookie convidado = entrar(emailDo(convidadoId));
+        semearConvite(eventoId, convidadoId, "ACEITO");
+
+        Csrf csrf = obterCsrf();
+        mockMvc.perform(post("/api/v1/eventos/" + eventoId + "/equipe/convites/" + conviteId + "/revogacao")
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), convidado))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.codigo").value("ACESSO_NEGADO"));
+    }
+
+    private String hashDo(String conviteId) {
+        return jdbcTemplate.queryForObject(
+                "SELECT hash_token FROM evento.convites_organizador WHERE id = ?", String.class, UUID.fromString(conviteId));
+    }
+
     private Cookie organizadorComEvento() throws Exception {
 
         return entrar(emailDo(criarUsuario("ORGANIZADOR")));

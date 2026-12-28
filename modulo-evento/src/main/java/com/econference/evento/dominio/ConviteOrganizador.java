@@ -82,6 +82,11 @@ public class ConviteOrganizador {
         this.revogadoEm = null;
     }
 
+    public void revogar(Instant agora) {
+        this.situacao = SituacaoConvite.REVOGADO;
+        this.revogadoEm = agora;
+    }
+
     /** Situação exibida: EXPIRADO é derivado do prazo ou do encerramento do evento, não gravado. */
     public SituacaoConviteExibida situacaoEm(Instant agora, boolean eventoEncerrado) {
         if (situacao == SituacaoConvite.ACEITO) {

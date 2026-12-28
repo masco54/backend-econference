@@ -10,4 +10,8 @@ public interface CasoUsoGerenciarEquipe {
     List<ConviteEquipe> listar(UUID eventoId);
 
     ConviteEquipe convidar(UUID eventoId, String email);
+
+    ConviteEquipe reenviar(UUID eventoId, UUID conviteId);
+
+    ConviteEquipe revogar(UUID eventoId, UUID conviteId);
 }

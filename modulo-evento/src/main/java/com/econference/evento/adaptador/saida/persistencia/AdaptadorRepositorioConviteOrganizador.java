@@ -27,6 +27,11 @@ public class AdaptadorRepositorioConviteOrganizador implements PortaRepositorioC
     }
 
     @Override
+    public Optional<ConviteOrganizador> buscarPorEventoEId(UUID eventoId, UUID conviteId) {
+        return repositorioJpa.findByIdAndEventoId(conviteId, eventoId);
+    }
+
+    @Override
     public List<ConviteOrganizador> listarDoEvento(UUID eventoId) {
         return repositorioJpa.findByEventoIdOrderByConvidadoEmDesc(eventoId);
     }

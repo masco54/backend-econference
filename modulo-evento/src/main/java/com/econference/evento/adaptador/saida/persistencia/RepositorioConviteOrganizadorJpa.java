@@ -14,5 +14,7 @@ public interface RepositorioConviteOrganizadorJpa extends JpaRepository<ConviteO
 
     Optional<ConviteOrganizador> findByEventoIdAndEmail(UUID eventoId, String email);
 
+    Optional<ConviteOrganizador> findByIdAndEventoId(UUID id, UUID eventoId);
+
     List<ConviteOrganizador> findByEventoIdOrderByConvidadoEmDesc(UUID eventoId);
 }

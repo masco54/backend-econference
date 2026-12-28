@@ -12,6 +12,8 @@ public interface PortaRepositorioConviteOrganizador {
 
     Optional<ConviteOrganizador> buscarPorEventoEEmail(UUID eventoId, String email);
 
+    Optional<ConviteOrganizador> buscarPorEventoEId(UUID eventoId, UUID conviteId);
+
     /** Convites do evento, do mais recente para o mais antigo. */
     List<ConviteOrganizador> listarDoEvento(UUID eventoId);
 

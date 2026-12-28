@@ -15,6 +15,7 @@ import com.econference.evento.dominio.TokenConvite;
 import com.econference.utilitario.contrato.PortaIdentidadeUsuario;
 import com.econference.utilitario.contrato.PortaUsuarioAtual;
 import com.econference.utilitario.excecao.ConflitoNegocioExcecao;
+import com.econference.utilitario.excecao.RecursoNaoEncontradoExcecao;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -79,6 +80,60 @@ public class ServicoEquipe implements CasoUsoGerenciarEquipe {
         log.info("convite.equipe.criado eventoId={} conviteId={}", eventoId, convite.getId());
 
         return paraVisao(convite, agora, false);
+    }
+
+    @Override
+    @Transactional
+    public ConviteEquipe reenviar(UUID eventoId, UUID conviteId) {
+        Evento evento = acessoEvento.exigirPrincipalComBloqueio(eventoId);
+        UUID atorId = usuarioAtual.obterUsuarioAtual().id();
+        Instant agora = Instant.now(relogio);
+
+        if (evento.getStatus() == StatusEvento.ENCERRADO) {
+            throw new ConflitoNegocioExcecao("EVENTO_ENCERRADO", "Evento encerrado não aceita reenvio de convites");
+        }
+        ConviteOrganizador convite = buscarConvite(eventoId, conviteId);
+        SituacaoConviteExibida situacao = convite.situacaoEm(agora, false);
+        if (situacao != SituacaoConviteExibida.PENDENTE && situacao != SituacaoConviteExibida.EXPIRADO) {
+            throw new ConflitoNegocioExcecao("CONVITE_SITUACAO_INVALIDA", "Só é possível reenviar convite pendente ou expirado");
+        }
+
+        TokenConvite token = TokenConvite.gerar();
+        convite.reconvidar(token.hash(), agora);
+        convite = repositorioConvite.salvar(convite);
+
+        repositorioAuditoria.registrar(AuditoriaEquipe.registrar(
+                eventoId, convite.getId(), atorId, AcaoAuditoriaEquipe.REENVIADO, convite.getEmail(), agora));
+        publicador.publishEvent(new ConviteEquipeCriado(eventoId, convite.getId(), convite.getEmail(), token.valor(), convite.getExpiraEm()));
+
+        return paraVisao(convite, agora, false);
+    }
+
+    @Override
+    @Transactional
+    public ConviteEquipe revogar(UUID eventoId, UUID conviteId) {
+        Evento evento = acessoEvento.exigirPrincipalComBloqueio(eventoId);
+        UUID atorId = usuarioAtual.obterUsuarioAtual().id();
+        Instant agora = Instant.now(relogio);
+
+        ConviteOrganizador convite = buscarConvite(eventoId, conviteId);
+        boolean encerrado = evento.getStatus() == StatusEvento.ENCERRADO;
+        if (convite.situacaoEm(agora, encerrado) == SituacaoConviteExibida.REVOGADO) {
+            throw new ConflitoNegocioExcecao("CONVITE_SITUACAO_INVALIDA", "Convite já está revogado");
+        }
+        convite.revogar(agora);
+        convite = repositorioConvite.salvar(convite);
+
+        repositorioAuditoria.registrar(AuditoriaEquipe.registrar(
+                eventoId, convite.getId(), atorId, AcaoAuditoriaEquipe.REVOGADO, convite.getEmail(), agora));
+        log.info("convite_revogado eventoId={} conviteId={}", eventoId, convite.getId());
+
+        return paraVisao(convite, agora, encerrado);
+    }
+
+    private ConviteOrganizador buscarConvite(UUID eventoId, UUID conviteId) {
+        return repositorioConvite.buscarPorEventoEId(eventoId, conviteId)
+                .orElseThrow(() -> new RecursoNaoEncontradoExcecao("Convite", conviteId));
     }
 
     private ConviteOrganizador reaproveitar(ConviteOrganizador existente, TokenConvite token, Instant agora) {
