@@ -36,6 +36,10 @@ public class ConfiguracaoSeguranca {
     @Value("${app.cors.allowed-origins:http://localhost:4200}")
     private String allowedOrigins;
 
+    // Os matchers do console H2 só são criados quando o console está habilitado: sem o bean, avaliá-los falha em toda requisição.
+    @Value("${spring.h2.console.enabled:false}")
+    private boolean h2ConsoleHabilitado;
+
     private final FiltroAutenticacaoJwt jwtAuthenticationFilter;
     private final ObjectMapper objectMapper;
 
@@ -51,8 +55,12 @@ public class ConfiguracaoSeguranca {
         repositorioCsrf.setHeaderName("X-XSRF-TOKEN");
 
         http
-            .csrf(csrf -> csrf.csrfTokenRepository(repositorioCsrf)
-                .ignoringRequestMatchers(PathRequest.toH2Console()))
+            .csrf(csrf -> {
+                csrf.csrfTokenRepository(repositorioCsrf);
+                if (h2ConsoleHabilitado) {
+                    csrf.ignoringRequestMatchers(PathRequest.toH2Console());
+                }
+            })
             .cors(cors -> cors.configurationSource(authCorsConfigurationSource()))
             .securityContext(context -> context.securityContextRepository(securityContextRepository))
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -69,8 +77,11 @@ public class ConfiguracaoSeguranca {
                                 "Acesso negado", "ACESSO_NEGADO");
                     }
                 }))
-            .authorizeHttpRequests(auth -> auth
-                .requestMatchers(PathRequest.toH2Console()).permitAll()
+            .authorizeHttpRequests(auth -> {
+                if (h2ConsoleHabilitado) {
+                    auth.requestMatchers(PathRequest.toH2Console()).permitAll();
+                }
+                auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers(
                     "/api/v1/autenticacao/csrf",
@@ -87,8 +98,8 @@ public class ConfiguracaoSeguranca {
                 .requestMatchers(HttpMethod.GET, "/api/v1/eventos/*/logo").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/eventos/administracao/**").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/eventos/*").hasRole("ADMINISTRADOR")
-                .anyRequest().authenticated()
-            )
+                .anyRequest().authenticated();
+            })
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()));
 
