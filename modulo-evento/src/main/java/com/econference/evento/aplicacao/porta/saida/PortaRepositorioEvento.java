@@ -21,6 +21,9 @@ public interface PortaRepositorioEvento {
 
     PaginaEventos listarDoOrganizador(UUID organizadorId, int pagina, int tamanho);
 
+    /** Eventos em que o usuário é organizador ou tem convite ACEITO, sem duplicar. */
+    PaginaEventos listarDoUsuario(UUID usuarioId, int pagina, int tamanho);
+
     boolean publicarSeRascunho(UUID eventoId, Instant publicadoEm);
 
     boolean encerrarSePublicado(UUID eventoId, Instant encerradoEm);

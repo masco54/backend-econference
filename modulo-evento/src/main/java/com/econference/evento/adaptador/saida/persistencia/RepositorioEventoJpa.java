@@ -22,6 +22,13 @@ public interface RepositorioEventoJpa extends JpaRepository<Evento, UUID> {
 
     Page<Evento> findByOrganizadorId(UUID organizadorId, Pageable pageable);
 
+    @Query(value = "select e from Evento e where e.organizadorId = :usuarioId "
+            + "or e.id in (select c.eventoId from ConviteOrganizador c "
+            + "where c.usuarioId = :usuarioId and c.situacao = com.econference.evento.dominio.SituacaoConvite.ACEITO)",
+            countQuery = "select count(e) from Evento e where e.organizadorId = :usuarioId "
+            + "or e.id in (select c.eventoId from ConviteOrganizador c "
+            + "where c.usuarioId = :usuarioId and c.situacao = com.econference.evento.dominio.SituacaoConvite.ACEITO)")
+    Page<Evento> listarDoUsuario(@Param("usuarioId") UUID usuarioId, Pageable pageable);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select e from Evento e where e.id = :eventoId")
     Optional<Evento> buscarComBloqueioPorId(@Param("eventoId") UUID eventoId);

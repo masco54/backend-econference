@@ -13,6 +13,8 @@ public record EventoResumoResposta(
         Instant dataInicio,
         Instant dataTermino,
         String logoUrl,
-        Instant criadoEm
+        Instant criadoEm,
+        String enderecoSite,
+        String papelNoEvento
 ) {
 }

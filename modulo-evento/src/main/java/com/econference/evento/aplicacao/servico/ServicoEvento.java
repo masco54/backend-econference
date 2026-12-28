@@ -6,7 +6,10 @@ import com.econference.evento.aplicacao.porta.entrada.CasoUsoCriarRascunhoEvento
 import com.econference.evento.aplicacao.porta.saida.PortaRepositorioEvento;
 import com.econference.evento.dominio.ConfiguracaoBasicaEvento;
 import com.econference.evento.dominio.Evento;
+import com.econference.evento.dominio.ItemMeusEventos;
 import com.econference.evento.dominio.PaginaEventos;
+import com.econference.evento.dominio.PaginaMeusEventos;
+import com.econference.evento.dominio.PapelNoEvento;
 import com.econference.utilitario.contrato.PortaUsuarioAtual;
 import com.econference.utilitario.contrato.PortaUsuarioAtual.UsuarioAtual;
 import com.econference.utilitario.excecao.AcessoNegadoExcecao;
@@ -19,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -52,15 +56,22 @@ public class ServicoEvento implements CasoUsoCriarRascunhoEvento, CasoUsoConsult
 
     @Override
     @Transactional(readOnly = true)
-    public PaginaEventos listarMeusEventos(int pagina, int tamanho) {
+    public PaginaMeusEventos listarMeusEventos(int pagina, int tamanho) {
         if (pagina < 0) {
             throw new NegocioExcecao("A página deve ser maior ou igual a zero");
         }
         if (tamanho < 1 || tamanho > TAMANHO_MAXIMO) {
             throw new NegocioExcecao("O tamanho da página deve estar entre 1 e " + TAMANHO_MAXIMO);
         }
-        UUID organizadorId = usuarioAtual.obterUsuarioAtual().id();
-        return repositorioEvento.listarDoOrganizador(organizadorId, pagina, tamanho);
+        UUID usuarioId = usuarioAtual.obterUsuarioAtual().id();
+        PaginaEventos resultado = repositorioEvento.listarDoUsuario(usuarioId, pagina, tamanho);
+        List<ItemMeusEventos> itens = resultado.itens().stream()
+                .map(evento -> new ItemMeusEventos(evento, usuarioId.equals(evento.getOrganizadorId())
+                        ? PapelNoEvento.PRINCIPAL
+                        : PapelNoEvento.CONVIDADO))
+                .toList();
+        return new PaginaMeusEventos(itens, resultado.pagina(), resultado.tamanho(),
+                resultado.totalItens(), resultado.totalPaginas());
     }
 
     @Override

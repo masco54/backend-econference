@@ -8,12 +8,15 @@ import com.econference.evento.adaptador.entrada.web.dto.resposta.PaginaEventosRe
 import com.econference.evento.dominio.ChecklistPublicacao;
 import com.econference.evento.dominio.Evento;
 import com.econference.evento.dominio.PaginaEventos;
+import com.econference.evento.dominio.PaginaMeusEventos;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 
 @Component
 public class MapeadorEvento {
+
+    private static final String TEMA_SITE_PADRAO = "PADRAO";
 
     public EventoResposta paraResposta(Evento evento) {
         return new EventoResposta(
@@ -33,7 +36,8 @@ public class MapeadorEvento {
                 evento.getPublicadoEm(),
                 evento.getEncerradoEm(),
                 evento.getCriadoEm(),
-                evento.getAtualizadoEm());
+                evento.getAtualizadoEm(),
+                TEMA_SITE_PADRAO);
     }
 
     public ChecklistResposta paraChecklistResposta(ChecklistPublicacao checklist) {
@@ -55,7 +59,32 @@ public class MapeadorEvento {
                         evento.getDataInicioUtc(),
                         evento.getDataTerminoUtc(),
                         urlLogo(evento),
-                        evento.getCriadoEm()))
+                        evento.getCriadoEm(),
+                        null,
+                        null))
+                .toList();
+        return new PaginaEventosResposta(itens, pagina.pagina(), pagina.tamanho(),
+                pagina.totalItens(), pagina.totalPaginas());
+    }
+
+    public PaginaEventosResposta paraPaginaMeusEventosResposta(PaginaMeusEventos pagina) {
+        List<EventoResumoResposta> itens = pagina.itens().stream()
+                .map(item -> {
+                    Evento evento = item.evento();
+                    return new EventoResumoResposta(
+                            evento.getId(),
+                            evento.getNome(),
+                            evento.getTitulo(),
+                            evento.getTipo().name(),
+                            formato(evento),
+                            evento.getStatus().name(),
+                            evento.getDataInicioUtc(),
+                            evento.getDataTerminoUtc(),
+                            urlLogo(evento),
+                            evento.getCriadoEm(),
+                            null,
+                            item.papel().name());
+                })
                 .toList();
         return new PaginaEventosResposta(itens, pagina.pagina(), pagina.tamanho(),
                 pagina.totalItens(), pagina.totalPaginas());

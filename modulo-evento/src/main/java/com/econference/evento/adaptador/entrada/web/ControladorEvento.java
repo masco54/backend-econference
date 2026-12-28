@@ -73,7 +73,7 @@ public class ControladorEvento {
     public PaginaEventosResposta listarMeusEventos(
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "20") int tamanho) {
-        return mapeador.paraPaginaResposta(consultarEventos.listarMeusEventos(pagina, tamanho));
+        return mapeador.paraPaginaMeusEventosResposta(consultarEventos.listarMeusEventos(pagina, tamanho));
     }
 
     @GetMapping("/{eventoId}")

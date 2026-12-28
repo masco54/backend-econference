@@ -104,6 +104,30 @@ class AcessoEquipeEventoIT {
     }
 
     @Test
+    void meusEventos_incluiConviteAceitoComoConvidado_eOcultaPendenteERevogado() throws Exception {
+        Cookie organizador = usuarioComPapel("ORGANIZADOR");
+        String eventoAceito = criarEvento(organizador);
+        String eventoPendente = criarEvento(organizador);
+        String eventoRevogado = criarEvento(organizador);
+        UUID convidadoId = criarUsuario("ORGANIZADOR");
+        Cookie convidado = entrar(emailDo(convidadoId));
+        semearConvite(eventoAceito, convidadoId, "ACEITO");
+        semearConvite(eventoPendente, convidadoId, "PENDENTE");
+        semearConvite(eventoRevogado, convidadoId, "REVOGADO");
+
+        mockMvc.perform(get("/api/v1/eventos").cookie(convidado))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalItens").value(1))
+                .andExpect(jsonPath("$.itens[0].id").value(eventoAceito))
+                .andExpect(jsonPath("$.itens[0].papelNoEvento").value("CONVIDADO"));
+
+        mockMvc.perform(get("/api/v1/eventos").cookie(organizador))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalItens").value(3))
+                .andExpect(jsonPath("$.itens[0].papelNoEvento").value("PRINCIPAL"));
+    }
+
+    @Test
     void administrador_naoGanhaAcessoAoEventoDeOutroOrganizador() throws Exception {
         Cookie organizador = usuarioComPapel("ORGANIZADOR");
         String eventoId = criarEvento(organizador);

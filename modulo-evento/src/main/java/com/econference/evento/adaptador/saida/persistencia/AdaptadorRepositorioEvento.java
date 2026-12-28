@@ -76,4 +76,12 @@ public class AdaptadorRepositorioEvento implements PortaRepositorioEvento {
         return new PaginaEventos(resultado.getContent(), pagina, tamanho,
                 resultado.getTotalElements(), resultado.getTotalPages());
     }
+
+    @Override
+    public PaginaEventos listarDoUsuario(UUID usuarioId, int pagina, int tamanho) {
+        Page<Evento> resultado = repositorioJpa.listarDoUsuario(usuarioId,
+                PageRequest.of(pagina, tamanho, Sort.by(Sort.Direction.DESC, "criadoEm")));
+        return new PaginaEventos(resultado.getContent(), pagina, tamanho,
+                resultado.getTotalElements(), resultado.getTotalPages());
+    }
 }

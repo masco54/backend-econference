@@ -20,6 +20,7 @@ public record EventoResposta(
         Instant publicadoEm,
         Instant encerradoEm,
         Instant criadoEm,
-        Instant atualizadoEm
+        Instant atualizadoEm,
+        String temaSite
 ) {
 }
