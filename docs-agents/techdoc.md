@@ -2,7 +2,7 @@
 
 ## Fontes
 
-- `README.md`: módulos, execução local, endpoints de autenticação e variáveis de SMTP. Contém trechos desatualizados: `./mvnw` (não existe) e `application` como nome de módulo (agora `modulo-aplicacao`). Atualize ao mudar comandos ou nomes.
+- `README.md`: módulos, execução local (PostgreSQL e H2), endpoints de autenticação e variáveis de SMTP. Contém trecho desatualizado: `application` como nome de módulo (agora `modulo-aplicacao`, linha 11). Atualize ao mudar comandos ou nomes.
 - `docs/postman/econference.postman_collection.json`: coleção de requisições. Pode conter rotas do escopo antigo (eventos e organizadores). Revise antes de usar.
 - `docs/postman/econference-local.postman_environment.json`: variáveis locais do Postman.
 

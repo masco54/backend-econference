@@ -92,13 +92,15 @@ Comandos verificados (detalhes em `AGENTS.md`):
 
 ```powershell
 mvn -B -DskipTests package
+mvn -B test
 mvn -B -q clean test-compile
 java -jar modulo-aplicacao\target\econference-modulo-aplicacao-0.0.1-SNAPSHOT.jar
 curl http://localhost:8080/api/v1/autenticacao/saude
 ```
 
 - Use `clean` após renomear pacotes, classes ou migrations: o Flyway lê `target/classes` antigo e falha com versões duplicadas.
-- Testes de integração (`*IT`) existem, mas não há plugin Failsafe configurado. Confirme como rodá-los antes de afirmar que passaram (`docs-agents/testes.md`).
+- Testes unitários (Surefire, `*Test.java`): `mvn -B test`. Não exigem Docker.
+- Testes de integração (`*IT`) rodam via Failsafe (configurado em `modulo-aplicacao/pom.xml`) com `mvn -B verify` e exigem Docker ativo. Sem Docker, não afirme que passaram (`docs-agents/testes.md`).
 - Lint e formatação não estão configurados. Não afirme que o código passou em lint.
 - **Evidências obrigatórias na entrega:** arquivos alterados, comandos executados e resultado, o que não foi validado.
 
