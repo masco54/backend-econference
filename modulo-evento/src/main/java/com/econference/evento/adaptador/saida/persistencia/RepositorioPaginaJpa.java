@@ -1,0 +1,24 @@
+package com.econference.evento.adaptador.saida.persistencia;
+
+import com.econference.evento.dominio.Pagina;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+public interface RepositorioPaginaJpa extends JpaRepository<Pagina, UUID> {
+
+    Optional<Pagina> findByIdAndEventoId(UUID id, UUID eventoId);
+
+    List<Pagina> findByEventoIdOrderByOrdemAscCriadoEmAsc(UUID eventoId);
+
+    boolean existsByEventoIdAndEndereco(UUID eventoId, String endereco);
+
+    boolean existsByEventoIdAndEnderecoAndIdNot(UUID eventoId, String endereco, UUID id);
+
+    @Query("select coalesce(max(p.ordem), -1) + 1 from Pagina p where p.eventoId = :eventoId")
+    int proximaOrdem(@Param("eventoId") UUID eventoId);
+}
