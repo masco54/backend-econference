@@ -26,6 +26,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 
 /** Ordem da SPEC-DEC-05 e SPEC-API-31: perÃ­odo, vaga no evento, e-mail, modalidade e, por fim, o contador. */
@@ -92,17 +93,18 @@ public class ServicoInscricao implements CasoUsoInscricao {
         if (ativas.stream().noneMatch(modalidade -> modalidade.getVagasOcupadas() < modalidade.getQuantidade())) {
             throw modalidadeEsgotada();
         }
-        if (repositorioInscricao.existeEmailNoEvento(eventoId, email)) {
-            throw emailJaInscrito();
+        Optional<Inscricao> existente = repositorioInscricao.buscarPorEmailNoEvento(eventoId, email);
+        if (existente.isPresent()) {
+            return reenviarLinkExistente(evento, existente.get());
         }
 
         ModalidadeInscricao modalidade = repositorioModalidade.buscarDoEvento(comando.modalidadeId(), eventoId)
                 .filter(ModalidadeInscricao::isAtiva)
                 .orElseThrow(ServicoInscricao::modalidadeIndisponivel);
         if (!repositorioModalidade.reservarVaga(modalidade.getId(), eventoId)) {
-            throw repositorioInscricao.existeEmailNoEvento(eventoId, email)
-                    ? emailJaInscrito()
-                    : modalidadeEsgotada();
+            return repositorioInscricao.buscarPorEmailNoEvento(eventoId, email)
+                    .map(outra -> reenviarLinkExistente(evento, outra))
+                    .orElseThrow(ServicoInscricao::modalidadeEsgotada);
         }
 
         TokenInscricao token = TokenInscricao.gerar(tokenSegredo);
@@ -118,7 +120,21 @@ public class ServicoInscricao implements CasoUsoInscricao {
                 email, nome, inscricao.getTokenSemente(), evento.getTitulo(), modalidade.getNome(),
                 modalidade.getTipo() == TipoModalidade.PAGA, evento.getDataInicioUtc(),
                 evento.getDataTerminoUtc()));
-        return new Resultado(inscricao, modalidade);
+        return new Resultado(inscricao, modalidade, false);
+    }
+
+    /**
+     * Reenvia o link da inscricao ja existente. Nao grava nada: a resposta 409 e montada pelo controlador,
+     * depois do commit, para que o ouvinte AFTER_COMMIT dispare (SPEC-ERR-12).
+     */
+    private Resultado reenviarLinkExistente(Evento evento, Inscricao existente) {
+        ModalidadeInscricao modalidade = repositorioModalidade.buscarDoEvento(existente.getModalidadeId(), evento.getId())
+                .orElseThrow(ServicoInscricao::emailJaInscrito);
+        publicador.publishEvent(new InscricaoConfirmada(existente.getId(), evento.getId(), modalidade.getId(),
+                existente.getEmail(), existente.getPrimeiroNome(), existente.getTokenSemente(), evento.getTitulo(),
+                modalidade.getNome(), modalidade.getTipo() == TipoModalidade.PAGA, evento.getDataInicioUtc(),
+                evento.getDataTerminoUtc()));
+        return new Resultado(existente, modalidade, true);
     }
 
     private static String validarNome(String nome) {

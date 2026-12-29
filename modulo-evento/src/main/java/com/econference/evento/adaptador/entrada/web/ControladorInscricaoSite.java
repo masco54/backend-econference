@@ -4,6 +4,7 @@ import com.econference.evento.adaptador.entrada.web.dto.requisicao.RequisicaoIns
 import com.econference.evento.adaptador.entrada.web.dto.resposta.RespostaInscricaoCriada;
 import com.econference.evento.aplicacao.porta.entrada.CasoUsoInscricao;
 import com.econference.evento.aplicacao.porta.entrada.CasoUsoInscricao.ComandoInscricao;
+import com.econference.utilitario.excecao.ConflitoNegocioExcecao;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -32,6 +33,10 @@ public class ControladorInscricaoSite {
                 requisicao.sobrenome(),
                 requisicao.email(),
                 Boolean.TRUE.equals(requisicao.aceitePrivacidade())));
+        if (resultado.jaInscrito()) {
+            throw new ConflitoNegocioExcecao("EMAIL_JA_INSCRITO",
+                    "Este e-mail j\u00e1 est\u00e1 inscrito neste evento");
+        }
         return RespostaInscricaoCriada.de(resultado.inscricao(), resultado.modalidade());
     }
 }

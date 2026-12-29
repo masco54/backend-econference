@@ -34,7 +34,9 @@ import java.util.function.BooleanSupplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.after;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -213,6 +215,7 @@ class InscricaoSiteIT {
 
     @Test
     void confirmacaoEnviaEmailComLinkDeAcompanhamentoEMarcaEnvio() throws Exception {
+        reset(portaNotificacaoEmail);
         Cookie organizador = organizador();
         String endereco = enderecoUnico();
         String eventoId = eventoPublicadoComInscricoesAbertas(organizador, endereco);
@@ -234,6 +237,7 @@ class InscricaoSiteIT {
 
     @Test
     void falhaDeEnvioMantemInscricaoSemMarcarEnvio() throws Exception {
+        reset(portaNotificacaoEmail);
         Cookie organizador = organizador();
         String endereco = enderecoUnico();
         String eventoId = eventoPublicadoComInscricoesAbertas(organizador, endereco);
@@ -249,6 +253,48 @@ class InscricaoSiteIT {
                 "SELECT COUNT(*) FROM evento.inscricoes WHERE evento_id = ?", Integer.class,
                 UUID.fromString(eventoId))).isEqualTo(1);
         assertThat(contarInscricoesComEnvio(eventoId)).isZero();
+    }
+
+    @Test
+    void repetirEmailEmOutraCaixaReenviaMesmoLinkSemNovaInscricao() throws Exception {
+        reset(portaNotificacaoEmail);
+        Cookie organizador = organizador();
+        String endereco = enderecoUnico();
+        String eventoId = eventoPublicadoComInscricoesAbertas(organizador, endereco);
+        String modalidadeId = criarModalidade(eventoId, organizador, "{\"nome\":\"Ouvinte\",\"tipo\":\"GRATUITA\","
+                + "\"quantidade\":10,\"ordem\":1,\"ativa\":true}");
+
+        inscrever(endereco, modalidadeId, "Dup@Exemplo.com").andExpect(status().isCreated());
+        inscrever(endereco, modalidadeId, "dup@exemplo.com").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("EMAIL_JA_INSCRITO"));
+
+        ArgumentCaptor<DadosInscricaoEmail> captor = ArgumentCaptor.forClass(DadosInscricaoEmail.class);
+        verify(portaNotificacaoEmail, timeout(5000).times(2)).enviarInscricaoConfirmada(captor.capture());
+        assertThat(captor.getAllValues().get(1).destinatario()).isEqualTo("dup@exemplo.com");
+        assertThat(captor.getAllValues().get(1).tokenBruto()).isEqualTo(captor.getAllValues().get(0).tokenBruto());
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM evento.inscricoes WHERE evento_id = ?", Integer.class,
+                UUID.fromString(eventoId))).isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT vagas_ocupadas FROM evento.modalidades_inscricao WHERE id = ?", Integer.class,
+                UUID.fromString(modalidadeId))).isEqualTo(1);
+    }
+
+    @Test
+    void repetirEmailComVagasEsgotadasRespondeEsgotadaSemReenviar() throws Exception {
+        reset(portaNotificacaoEmail);
+        Cookie organizador = organizador();
+        String endereco = enderecoUnico();
+        String eventoId = eventoPublicadoComInscricoesAbertas(organizador, endereco);
+        String modalidadeId = criarModalidade(eventoId, organizador, "{\"nome\":\"Ouvinte\",\"tipo\":\"GRATUITA\","
+                + "\"quantidade\":1,\"ordem\":1,\"ativa\":true}");
+
+        inscrever(endereco, modalidadeId, "cheio@exemplo.com").andExpect(status().isCreated());
+        inscrever(endereco, modalidadeId, "cheio@exemplo.com").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("MODALIDADE_ESGOTADA"));
+
+        verify(portaNotificacaoEmail, timeout(5000).times(1)).enviarInscricaoConfirmada(any());
+        verify(portaNotificacaoEmail, after(300).times(1)).enviarInscricaoConfirmada(any());
     }
 
     private int contarInscricoesComEnvio(String eventoId) {

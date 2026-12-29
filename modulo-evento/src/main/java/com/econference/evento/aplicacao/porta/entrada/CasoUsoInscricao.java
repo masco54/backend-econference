@@ -13,5 +13,5 @@ public interface CasoUsoInscricao {
     record ComandoInscricao(UUID modalidadeId, String primeiroNome, String sobrenome, String email,
                             boolean aceitePrivacidade) {}
 
-    record Resultado(Inscricao inscricao, ModalidadeInscricao modalidade) {}
+    record Resultado(Inscricao inscricao, ModalidadeInscricao modalidade, boolean jaInscrito) {}
 }

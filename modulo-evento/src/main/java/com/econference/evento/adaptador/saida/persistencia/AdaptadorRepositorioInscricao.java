@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 @Component
@@ -16,8 +17,8 @@ public class AdaptadorRepositorioInscricao implements PortaRepositorioInscricao 
     private final RepositorioInscricaoJpa repositorioJpa;
 
     @Override
-    public boolean existeEmailNoEvento(UUID eventoId, String email) {
-        return repositorioJpa.existsByEventoIdAndEmail(eventoId, email);
+    public Optional<Inscricao> buscarPorEmailNoEvento(UUID eventoId, String email) {
+        return repositorioJpa.findByEventoIdAndEmail(eventoId, email);
     }
 
     @Override

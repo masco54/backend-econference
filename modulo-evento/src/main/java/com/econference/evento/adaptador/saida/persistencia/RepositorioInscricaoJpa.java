@@ -7,11 +7,12 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface RepositorioInscricaoJpa extends JpaRepository<Inscricao, UUID> {
 
-    boolean existsByEventoIdAndEmail(UUID eventoId, String email);
+    Optional<Inscricao> findByEventoIdAndEmail(UUID eventoId, String email);
 
     @Modifying
     @Query("update Inscricao i set i.emailEnviadoEm = :enviadoEm where i.id = :id")
