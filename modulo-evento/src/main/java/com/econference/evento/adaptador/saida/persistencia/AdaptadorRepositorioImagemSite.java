@@ -5,6 +5,7 @@ import com.econference.evento.dominio.ImagemSite;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -27,5 +28,10 @@ public class AdaptadorRepositorioImagemSite implements PortaRepositorioImagemSit
     @Override
     public boolean existeDoEvento(UUID imagemId, UUID eventoId) {
         return repositorioJpa.existsByIdAndEventoId(imagemId, eventoId);
+    }
+
+    @Override
+    public List<ImagemSite> listarDoEvento(UUID eventoId) {
+        return repositorioJpa.findByEventoId(eventoId);
     }
 }

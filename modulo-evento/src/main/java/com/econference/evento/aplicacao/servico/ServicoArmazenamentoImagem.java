@@ -42,4 +42,12 @@ public class ServicoArmazenamentoImagem {
             throw new UncheckedIOException("Falha ao ler a imagem", e);
         }
     }
+
+    public void remover(String nome) {
+        try {
+            Files.deleteIfExists(diretorio.resolve(nome));
+        } catch (IOException e) {
+            log.warn("imagem.remocao.falhou arquivo={} motivo={}", nome, e.getMessage());
+        }
+    }
 }

@@ -2,7 +2,9 @@ package com.econference.evento.aplicacao.servico;
 
 import com.econference.evento.aplicacao.porta.entrada.CasoUsoAdministrarRascunhosEvento;
 import com.econference.evento.aplicacao.porta.saida.PortaRepositorioEvento;
+import com.econference.evento.aplicacao.porta.saida.PortaRepositorioImagemSite;
 import com.econference.evento.dominio.Evento;
+import com.econference.evento.dominio.ImagemSite;
 import com.econference.evento.dominio.PaginaEventos;
 import com.econference.evento.dominio.StatusEvento;
 import com.econference.utilitario.contrato.PortaUsuarioAtual;
@@ -16,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -26,8 +29,10 @@ public class ServicoAdministracaoRascunhos implements CasoUsoAdministrarRascunho
     static final Duration ANTIGUIDADE_MINIMA = Duration.ofDays(30);
 
     private final PortaRepositorioEvento repositorioEvento;
+    private final PortaRepositorioImagemSite repositorioImagem;
     private final PortaUsuarioAtual usuarioAtual;
     private final ServicoArmazenamentoLogo armazenamentoLogo;
+    private final ServicoArmazenamentoImagem armazenamentoImagem;
     private final Clock relogio;
 
     @Override
@@ -52,11 +57,14 @@ public class ServicoAdministracaoRascunhos implements CasoUsoAdministrarRascunho
         }
 
         String logo = evento.getLogoCaminho();
+        List<String> imagens = repositorioImagem.listarDoEvento(eventoId).stream()
+                .map(ImagemSite::getArquivo).toList();
         if (!repositorioEvento.excluirSeRascunhoCriadoAntesDe(eventoId, limite)) {
             throw new ConflitoNegocioExcecao("TRANSICAO_INVALIDA",
                     "O evento foi alterado durante a exclusão e não pode mais ser excluído");
         }
         armazenamentoLogo.remover(logo);
+        imagens.forEach(armazenamentoImagem::remover);
         log.info("evento.rascunho.excluido eventoId={} administradorId={}",
                 eventoId, usuarioAtual.obterUsuarioAtual().id());
     }
