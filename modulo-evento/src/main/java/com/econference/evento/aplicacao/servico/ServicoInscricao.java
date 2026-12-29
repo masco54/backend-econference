@@ -1,0 +1,139 @@
+package com.econference.evento.aplicacao.servico;
+
+import com.econference.evento.aplicacao.evento.InscricaoConfirmada;
+import com.econference.evento.aplicacao.porta.entrada.CasoUsoInscricao;
+import com.econference.evento.aplicacao.porta.saida.PortaRepositorioEvento;
+import com.econference.evento.aplicacao.porta.saida.PortaRepositorioInscricao;
+import com.econference.evento.aplicacao.porta.saida.PortaRepositorioModalidade;
+import com.econference.evento.dominio.EnderecoSite;
+import com.econference.evento.dominio.Evento;
+import com.econference.evento.dominio.Inscricao;
+import com.econference.evento.dominio.ModalidadeInscricao;
+import com.econference.evento.dominio.SituacaoInscricaoSite;
+import com.econference.evento.dominio.StatusEvento;
+import com.econference.evento.dominio.TokenInscricao;
+import com.econference.utilitario.excecao.ConflitoNegocioExcecao;
+import com.econference.utilitario.excecao.ErroRequisicaoExcecao;
+import com.econference.utilitario.excecao.RecursoNaoEncontradoExcecao;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+
+/** Ordem da SPEC-DEC-05 e SPEC-API-31: perÃ­odo, vaga no evento, e-mail, modalidade e, por fim, o contador. */
+@Service
+public class ServicoInscricao implements CasoUsoInscricao {
+
+    private static final int TAMANHO_MINIMO_NOME = 2;
+
+    private final PortaRepositorioEvento repositorioEvento;
+    private final PortaRepositorioModalidade repositorioModalidade;
+    private final PortaRepositorioInscricao repositorioInscricao;
+    private final ApplicationEventPublisher publicador;
+    private final Clock relogio;
+    private final String tokenSegredo;
+    private final String versaoPrivacidade;
+
+    public ServicoInscricao(PortaRepositorioEvento repositorioEvento,
+                            PortaRepositorioModalidade repositorioModalidade,
+                            PortaRepositorioInscricao repositorioInscricao,
+                            ApplicationEventPublisher publicador,
+                            Clock relogio,
+                            @Value("${app.inscricao.token-segredo}") String tokenSegredo,
+                            @Value("${app.privacidade.versao:provisoria-1}") String versaoPrivacidade) {
+        this.repositorioEvento = repositorioEvento;
+        this.repositorioModalidade = repositorioModalidade;
+        this.repositorioInscricao = repositorioInscricao;
+        this.publicador = publicador;
+        this.relogio = relogio;
+        this.tokenSegredo = tokenSegredo;
+        this.versaoPrivacidade = versaoPrivacidade;
+    }
+
+    @Override
+    @Transactional
+    public Resultado inscrever(String enderecoInformado, ComandoInscricao comando) {
+        String endereco = EnderecoSite.normalizar(enderecoInformado);
+        Evento evento = repositorioEvento.buscarEventoComEnderecoPublicado(endereco)
+                .flatMap(repositorioEvento::buscarPorIdComBloqueioCompartilhado)
+                .filter(candidato -> candidato.getStatus() != StatusEvento.RASCUNHO)
+                .orElseThrow(() -> new RecursoNaoEncontradoExcecao("Site", enderecoInformado));
+        UUID eventoId = evento.getId();
+
+        Instant agora = Instant.now(relogio);
+        SituacaoInscricaoSite situacao = SituacaoInscricaoSite.calcular(
+                evento.periodoInscricao(), evento.getStatus(), agora);
+        if (situacao == SituacaoInscricaoSite.NAO_CONFIGURADAS || situacao == SituacaoInscricaoSite.NAO_ABERTAS) {
+            throw new ConflitoNegocioExcecao("INSCRICOES_NAO_ABERTAS", "As inscriÃ§Ãµes ainda nÃ£o estÃ£o abertas");
+        }
+        if (situacao == SituacaoInscricaoSite.ENCERRADAS) {
+            throw new ConflitoNegocioExcecao("INSCRICOES_ENCERRADAS", "As inscriÃ§Ãµes estÃ£o encerradas");
+        }
+
+        String nome = validarNome(comando.primeiroNome());
+        String sobrenome = validarNome(comando.sobrenome());
+        String email = comando.email().trim().toLowerCase(Locale.ROOT);
+        if (!comando.aceitePrivacidade()) {
+            throw new ErroRequisicaoExcecao("ERRO_VALIDACAO", "O aceite da polÃ­tica de privacidade Ã© obrigatÃ³rio", null);
+        }
+
+        List<ModalidadeInscricao> ativas = repositorioModalidade.listarAtivasDoEvento(eventoId);
+        if (ativas.isEmpty()) {
+            throw modalidadeIndisponivel();
+        }
+        if (ativas.stream().noneMatch(modalidade -> modalidade.getVagasOcupadas() < modalidade.getQuantidade())) {
+            throw modalidadeEsgotada();
+        }
+        if (repositorioInscricao.existeEmailNoEvento(eventoId, email)) {
+            throw emailJaInscrito();
+        }
+
+        ModalidadeInscricao modalidade = repositorioModalidade.buscarDoEvento(comando.modalidadeId(), eventoId)
+                .filter(ModalidadeInscricao::isAtiva)
+                .orElseThrow(ServicoInscricao::modalidadeIndisponivel);
+        if (!repositorioModalidade.reservarVaga(modalidade.getId(), eventoId)) {
+            throw repositorioInscricao.existeEmailNoEvento(eventoId, email)
+                    ? emailJaInscrito()
+                    : modalidadeEsgotada();
+        }
+
+        TokenInscricao token = TokenInscricao.gerar(tokenSegredo);
+        Inscricao inscricao = Inscricao.confirmar(eventoId, modalidade, nome, sobrenome, email, agora,
+                versaoPrivacidade, token);
+        try {
+            inscricao = repositorioInscricao.salvarConfirmando(inscricao);
+        } catch (DataIntegrityViolationException e) {
+            throw emailJaInscrito();
+        }
+
+        publicador.publishEvent(new InscricaoConfirmada(inscricao.getId(), eventoId, modalidade.getId()));
+        return new Resultado(inscricao, modalidade);
+    }
+
+    private static String validarNome(String nome) {
+        String limpo = nome.trim();
+        if (limpo.length() < TAMANHO_MINIMO_NOME) {
+            throw new ErroRequisicaoExcecao("ERRO_VALIDACAO", "Nome deve ter de 2 a 50 caracteres", null);
+        }
+        return limpo;
+    }
+
+    private static ConflitoNegocioExcecao emailJaInscrito() {
+        return new ConflitoNegocioExcecao("EMAIL_JA_INSCRITO", "Este e-mail jÃ¡ estÃ¡ inscrito neste evento");
+    }
+
+    private static ConflitoNegocioExcecao modalidadeEsgotada() {
+        return new ConflitoNegocioExcecao("MODALIDADE_ESGOTADA", "NÃ£o hÃ¡ vagas disponÃ­veis");
+    }
+
+    private static ConflitoNegocioExcecao modalidadeIndisponivel() {
+        return new ConflitoNegocioExcecao("MODALIDADE_INDISPONIVEL", "Modalidade indisponÃ­vel para inscriÃ§Ã£o");
+    }
+}

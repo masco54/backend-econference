@@ -33,6 +33,8 @@ app:
       first-name: "Admin"
       last-name: "Econference"
       phone: ""
+  inscricao:
+    token-segredo: "segredo-de-teste-inscricao-nao-usar-em-producao"
   jwt:
     secret: "dGVzdC1zZWNyZXQta2V5LWZvci11bml0LXRlc3RzLW9ubHktMjU2LWJpdHMtbG9uZy1lbm91Z2g="
     expiration-days: 1

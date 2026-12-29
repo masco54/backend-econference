@@ -1,0 +1,25 @@
+package com.econference.evento.adaptador.saida.persistencia;
+
+import com.econference.evento.aplicacao.porta.saida.PortaRepositorioInscricao;
+import com.econference.evento.dominio.Inscricao;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+import java.util.UUID;
+
+@Component
+@RequiredArgsConstructor
+public class AdaptadorRepositorioInscricao implements PortaRepositorioInscricao {
+
+    private final RepositorioInscricaoJpa repositorioJpa;
+
+    @Override
+    public boolean existeEmailNoEvento(UUID eventoId, String email) {
+        return repositorioJpa.existsByEventoIdAndEmail(eventoId, email);
+    }
+
+    @Override
+    public Inscricao salvarConfirmando(Inscricao inscricao) {
+        return repositorioJpa.saveAndFlush(inscricao);
+    }
+}

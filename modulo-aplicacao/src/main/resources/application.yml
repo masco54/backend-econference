@@ -72,6 +72,10 @@ app:
   site:
     imagens:
       diretorio: "${SITE_IMAGENS_DIRETORIO:./armazenamento/imagens}"
+  inscricao:
+    token-segredo: "${INSCRICAO_TOKEN_SEGREDO}"
+  privacidade:
+    versao: "${PRIVACIDADE_VERSAO:provisoria-1}"
 
 logging:
   level:

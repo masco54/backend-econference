@@ -11,3 +11,7 @@ spring:
     username: sa
     password: ""
     driver-class-name: org.h2.Driver
+
+app:
+  inscricao:
+    token-segredo: "${INSCRICAO_TOKEN_SEGREDO:segredo-local-inscricao-nao-usar-em-producao}"

@@ -1,0 +1,288 @@
+package com.econference.application;
+
+import com.econference.EConferenceApplication;
+import com.jayway.jsonpath.JsonPath;
+import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Inscricao publica confirmada (SPEC-API-31, SPEC-DEC-05, SPEC-RN-23 a RN-26; SPEC-TST-08). */
+@SpringBootTest(classes = EConferenceApplication.class)
+@ActiveProfiles("test")
+@AutoConfigureMockMvc
+class InscricaoSiteIT {
+
+    private static final String SENHA = "Senha@1234";
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Test
+    void inscricaoSemLoginEhConfirmadaSemTokenENaoGravaTokenBruto() throws Exception {
+        Cookie organizador = organizador();
+        String endereco = enderecoUnico();
+        String eventoId = eventoPublicadoComInscricoesAbertas(organizador, endereco);
+        String modalidadeId = criarModalidade(eventoId, organizador, "{\"nome\":\"Ouvinte\",\"tipo\":\"GRATUITA\","
+                + "\"quantidade\":10,\"ordem\":1,\"ativa\":true}");
+
+        Csrf csrf = obterCsrf();
+        mockMvc.perform(post("/api/v1/site/" + endereco + "/inscricoes")
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(corpoInscricao(modalidadeId, "Ana", "Silva", "Ana@Exemplo.com", true)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.situacao").value("CONFIRMADA"))
+                .andExpect(jsonPath("$.email").value("ana@exemplo.com"))
+                .andExpect(jsonPath("$.modalidadeNome").value("Ouvinte"))
+                .andExpect(jsonPath("$.cobrado").value(false))
+                .andExpect(jsonPath("$.valor").doesNotExist())
+                .andExpect(jsonPath("$.token").doesNotExist());
+
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM evento.inscricoes WHERE evento_id = ? AND token_semente IS NOT NULL "
+                        + "AND hash_token IS NOT NULL AND cobrado = FALSE", Integer.class, UUID.fromString(eventoId)))
+                .isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT vagas_ocupadas FROM evento.modalidades_inscricao WHERE id = ?", Integer.class,
+                UUID.fromString(modalidadeId))).isEqualTo(1);
+    }
+
+    @Test
+    void aceitePrivacidadeFalsoEhRecusadoComoValidacao() throws Exception {
+        Cookie organizador = organizador();
+        String endereco = enderecoUnico();
+        String eventoId = eventoPublicadoComInscricoesAbertas(organizador, endereco);
+        String modalidadeId = criarModalidade(eventoId, organizador, "{\"nome\":\"Ouvinte\",\"tipo\":\"GRATUITA\","
+                + "\"quantidade\":10,\"ordem\":1,\"ativa\":true}");
+
+        Csrf csrf = obterCsrf();
+        mockMvc.perform(post("/api/v1/site/" + endereco + "/inscricoes")
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(corpoInscricao(modalidadeId, "Ana", "Silva", "ana@exemplo.com", false)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void emailRepetidoNoMesmoEventoRecusaMasEmOutroEventoAceita() throws Exception {
+        Cookie organizador = organizador();
+        String endereco = enderecoUnico();
+        String eventoId = eventoPublicadoComInscricoesAbertas(organizador, endereco);
+        String modalidadeId = criarModalidade(eventoId, organizador, "{\"nome\":\"Ouvinte\",\"tipo\":\"GRATUITA\","
+                + "\"quantidade\":10,\"ordem\":1,\"ativa\":true}");
+        inscrever(endereco, modalidadeId, "bia@exemplo.com").andExpect(status().isCreated());
+
+        inscrever(endereco, modalidadeId, "BIA@exemplo.com")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("EMAIL_JA_INSCRITO"));
+
+        String outroEndereco = enderecoUnico();
+        String outroEvento = eventoPublicadoComInscricoesAbertas(organizador, outroEndereco);
+        String outraModalidade = criarModalidade(outroEvento, organizador,
+                "{\"nome\":\"Ouvinte\",\"tipo\":\"GRATUITA\",\"quantidade\":10,\"ordem\":1,\"ativa\":true}");
+        inscrever(outroEndereco, outraModalidade, "bia@exemplo.com").andExpect(status().isCreated());
+    }
+
+    @Test
+    void periodoFechadoEhRecusadoComCodigoDeSituacao() throws Exception {
+        Cookie organizador = organizador();
+        String endereco = enderecoUnico();
+        String eventoId = eventoPublicadoComInscricoesAbertas(organizador, endereco);
+        String modalidadeId = criarModalidade(eventoId, organizador, "{\"nome\":\"Ouvinte\",\"tipo\":\"GRATUITA\","
+                + "\"quantidade\":10,\"ordem\":1,\"ativa\":true}");
+        Instant agora = Instant.now();
+
+        definirPeriodo(eventoId, agora.plus(Duration.ofDays(1)), agora.plus(Duration.ofDays(5)));
+        inscrever(endereco, modalidadeId, "c@exemplo.com")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("INSCRICOES_NAO_ABERTAS"));
+
+        definirPeriodo(eventoId, agora.minus(Duration.ofDays(5)), agora.minus(Duration.ofDays(1)));
+        inscrever(endereco, modalidadeId, "c@exemplo.com")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("INSCRICOES_ENCERRADAS"));
+    }
+
+    @Test
+    void modalidadeDeOutroEventoEhIndisponivelEPagaGravaValor() throws Exception {
+        Cookie organizador = organizador();
+        String endereco = enderecoUnico();
+        String eventoId = eventoPublicadoComInscricoesAbertas(organizador, endereco);
+        String outroEvento = eventoPublicadoComInscricoesAbertas(organizador, enderecoUnico());
+        String modalidadeOutro = criarModalidade(outroEvento, organizador,
+                "{\"nome\":\"Outra\",\"tipo\":\"GRATUITA\",\"quantidade\":10,\"ordem\":1,\"ativa\":true}");
+
+        inscrever(endereco, modalidadeOutro, "d@exemplo.com")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("MODALIDADE_INDISPONIVEL"));
+
+        String paga = criarModalidade(eventoId, organizador,
+                "{\"nome\":\"Completa\",\"tipo\":\"PAGA\",\"preco\":150.00,\"quantidade\":10,\"ordem\":1,\"ativa\":true}");
+        Csrf csrf = obterCsrf();
+        mockMvc.perform(post("/api/v1/site/" + endereco + "/inscricoes")
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(corpoInscricao(paga, "Dan", "Lima", "d@exemplo.com", true)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.tipoModalidade").value("PAGA"))
+                .andExpect(jsonPath("$.valor").value(150.00))
+                .andExpect(jsonPath("$.cobrado").value(false));
+    }
+
+    @Test
+    void vinteInscricoesSimultaneasComUmaVagaConfirmamSomenteUma() throws Exception {
+        Cookie organizador = organizador();
+        String endereco = enderecoUnico();
+        String eventoId = eventoPublicadoComInscricoesAbertas(organizador, endereco);
+        String modalidadeId = criarModalidade(eventoId, organizador, "{\"nome\":\"Unica\",\"tipo\":\"GRATUITA\","
+                + "\"quantidade\":1,\"ordem\":1,\"ativa\":true}");
+
+        int threads = 20;
+        ExecutorService executor = Executors.newFixedThreadPool(threads);
+        CountDownLatch partida = new CountDownLatch(1);
+        List<Future<Integer>> respostas = new ArrayList<>();
+        for (int i = 0; i < threads; i++) {
+            String email = "concorrente" + i + "@exemplo.com";
+            respostas.add(executor.submit(() -> {
+                partida.await();
+                return inscrever(endereco, modalidadeId, email).andReturn().getResponse().getStatus();
+            }));
+        }
+        partida.countDown();
+        List<Integer> statuses = new ArrayList<>();
+        for (Future<Integer> resposta : respostas) {
+            statuses.add(resposta.get());
+        }
+        executor.shutdown();
+
+        assertThat(statuses.stream().filter(s -> s == 201).count()).isEqualTo(1);
+        assertThat(statuses.stream().filter(s -> s == 409).count()).isEqualTo(19);
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT vagas_ocupadas FROM evento.modalidades_inscricao WHERE id = ?", Integer.class,
+                UUID.fromString(modalidadeId))).isEqualTo(1);
+    }
+
+    private org.springframework.test.web.servlet.ResultActions inscrever(String endereco, String modalidadeId,
+                                                                         String email) throws Exception {
+        Csrf csrf = obterCsrf();
+        return mockMvc.perform(post("/api/v1/site/" + endereco + "/inscricoes")
+                .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(corpoInscricao(modalidadeId, "Nome", "Sobrenome", email, true)));
+    }
+
+    private String eventoPublicadoComInscricoesAbertas(Cookie organizador, String endereco) throws Exception {
+        String eventoId = criarEvento(organizador);
+        Csrf csrf = obterCsrf();
+        mockMvc.perform(put("/api/v1/eventos/" + eventoId + "/site")
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), organizador)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"enderecoSite\":\"" + endereco + "\"}"))
+                .andExpect(status().isOk());
+        UUID id = UUID.fromString(eventoId);
+        jdbcTemplate.update("UPDATE evento.eventos SET status = 'PUBLICADO', publicado_em = now() WHERE id = ?", id);
+        jdbcTemplate.update("INSERT INTO evento.enderecos_publicados (endereco, evento_id) VALUES (?, ?)",
+                endereco, id);
+        Instant agora = Instant.now();
+        definirPeriodo(eventoId, agora.minus(Duration.ofDays(1)), agora.plus(Duration.ofDays(10)));
+        return eventoId;
+    }
+
+    private void definirPeriodo(String eventoId, Instant inicio, Instant termino) {
+        jdbcTemplate.update("UPDATE evento.eventos SET inscricao_inicio_utc = ?, inscricao_termino_utc = ?, "
+                        + "inscricao_prorrogacao_utc = NULL WHERE id = ?",
+                Timestamp.from(inicio), Timestamp.from(termino), UUID.fromString(eventoId));
+    }
+
+    private String criarModalidade(String eventoId, Cookie organizador, String corpo) throws Exception {
+        Csrf csrf = obterCsrf();
+        var resultado = mockMvc.perform(post("/api/v1/eventos/" + eventoId + "/modalidades")
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), organizador)
+                        .contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isCreated())
+                .andReturn();
+        return JsonPath.read(resultado.getResponse().getContentAsString(), "$.id");
+    }
+
+    private static String corpoInscricao(String modalidadeId, String nome, String sobrenome, String email,
+                                         boolean aceite) {
+        return "{\"modalidadeId\":\"" + modalidadeId + "\",\"primeiroNome\":\"" + nome
+                + "\",\"sobrenome\":\"" + sobrenome + "\",\"email\":\"" + email
+                + "\",\"aceitePrivacidade\":" + aceite + "}";
+    }
+
+    private Cookie organizador() throws Exception {
+        UUID usuarioId = UUID.randomUUID();
+        String email = "inscricao-" + usuarioId + "@econference.test";
+        jdbcTemplate.update(
+                "INSERT INTO autenticacao.usuarios (id, primeiro_nome, sobrenome, email, hash_senha, email_verificado) "
+                        + "VALUES (?, 'Org', 'Teste', ?, ?, TRUE)",
+                usuarioId, email, passwordEncoder.encode(SENHA));
+        jdbcTemplate.update("INSERT INTO autenticacao.papeis_usuario (usuario_id, papel) VALUES (?, 'ORGANIZADOR')",
+                usuarioId);
+        Csrf csrf = obterCsrf();
+        var resultado = mockMvc.perform(post("/api/v1/autenticacao/entrar")
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"senha\":\"" + SENHA + "\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        return resultado.getResponse().getCookie("auth_token");
+    }
+
+    private String criarEvento(Cookie jwt) throws Exception {
+        Csrf csrf = obterCsrf();
+        var resultado = mockMvc.perform(post("/api/v1/eventos")
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), jwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Congresso Inscrição\",\"tipo\":\"CONGRESSO\",\"formato\":\"ONLINE\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        return JsonPath.read(resultado.getResponse().getContentAsString(), "$.id");
+    }
+
+    private static String enderecoUnico() {
+        return "insc-" + UUID.randomUUID().toString().substring(0, 12);
+    }
+
+    private record Csrf(String token, Cookie cookie) {}
+
+    private Csrf obterCsrf() throws Exception {
+        var result = mockMvc.perform(get("/api/v1/autenticacao/csrf"))
+                .andExpect(status().isOk())
+                .andReturn();
+        String token = JsonPath.read(result.getResponse().getContentAsString(), "$.token");
+        return new Csrf(token, result.getResponse().getCookie("XSRF-TOKEN"));
+    }
+}

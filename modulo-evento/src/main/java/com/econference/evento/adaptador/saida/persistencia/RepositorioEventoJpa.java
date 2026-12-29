@@ -33,6 +33,10 @@ public interface RepositorioEventoJpa extends JpaRepository<Evento, UUID> {
     @Query("select e from Evento e where e.id = :eventoId")
     Optional<Evento> buscarComBloqueioPorId(@Param("eventoId") UUID eventoId);
 
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select e from Evento e where e.id = :eventoId")
+    Optional<Evento> buscarComBloqueioCompartilhadoPorId(@Param("eventoId") UUID eventoId);
+
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update Evento e set e.status = com.econference.evento.dominio.StatusEvento.PUBLICADO, "
             + "e.publicadoEm = :publicadoEm, e.atualizadoEm = :publicadoEm "

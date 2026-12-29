@@ -19,6 +19,9 @@ public interface PortaRepositorioEvento {
     /** Carrega o evento com bloqueio pessimista até o fim da transação. */
     Optional<Evento> buscarPorIdComBloqueio(UUID eventoId);
 
+    /** Bloqueio compartilhado (SPEC-DEC-05): inscriÃ§Ãµes travam o evento sem se bloquear entre si. */
+    Optional<Evento> buscarPorIdComBloqueioCompartilhado(UUID eventoId);
+
     PaginaEventos listarDoOrganizador(UUID organizadorId, int pagina, int tamanho);
 
     /** Eventos em que o usuário é organizador ou tem convite ACEITO, sem duplicar. */

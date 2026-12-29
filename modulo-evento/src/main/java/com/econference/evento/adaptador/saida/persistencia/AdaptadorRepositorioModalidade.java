@@ -34,4 +34,9 @@ public class AdaptadorRepositorioModalidade implements PortaRepositorioModalidad
     public List<ModalidadeInscricao> listarAtivasDoEvento(UUID eventoId) {
         return repositorioJpa.findByEventoIdAndAtivaTrueOrderByOrdemAscCriadoEmAsc(eventoId);
     }
+
+    @Override
+    public boolean reservarVaga(UUID modalidadeId, UUID eventoId) {
+        return repositorioJpa.reservarVaga(modalidadeId, eventoId) == 1;
+    }
 }

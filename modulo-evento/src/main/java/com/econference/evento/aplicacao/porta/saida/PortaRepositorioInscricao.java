@@ -1,0 +1,13 @@
+package com.econference.evento.aplicacao.porta.saida;
+
+import com.econference.evento.dominio.Inscricao;
+
+import java.util.UUID;
+
+public interface PortaRepositorioInscricao {
+
+    boolean existeEmailNoEvento(UUID eventoId, String email);
+
+    /** Grava e envia ao banco na hora; violaÃ§Ã£o de {@code UNIQUE (evento_id, email)} lanÃ§a {@code DataIntegrityViolationException}. */
+    Inscricao salvarConfirmando(Inscricao inscricao);
+}

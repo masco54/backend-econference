@@ -16,4 +16,7 @@ public interface PortaRepositorioModalidade {
 
     /** Só modalidades ativas, por {@code ordem} (SPEC-API-43). */
     List<ModalidadeInscricao> listarAtivasDoEvento(UUID eventoId);
+
+    /** Incremento atÃ´mico de {@code vagas_ocupadas} sÃ³ se a modalidade estiver ativa e com vaga; {@code false} quando nÃ£o hÃ¡ vaga. */
+    boolean reservarVaga(UUID modalidadeId, UUID eventoId);
 }
