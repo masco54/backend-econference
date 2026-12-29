@@ -372,7 +372,7 @@ Relacionamentos: `eventos` 1—N convites, inscrições, notícias, páginas e i
 | SPEC-API-47 | REST Organizador | `GET /eventos/{eventoId}/previa/paginas/{paginaEndereco}` | — | como API-42 | — |
 | SPEC-API-48 | REST Organizador | `GET /eventos/{eventoId}/previa/modalidades` | — | como API-43 | — |
 | SPEC-API-49 | REST alterado (Público, CSRF) | `POST /eventos/criacao-rapida` | **novos, obrigatórios:** `primeiroNome`, `sobrenome` (2–50, não vazios); inalterados: `nomeEvento`, `email`, `senha`, `tipoEvento` | `201` como hoje; `usuario.primeiroNome` e `usuario.sobrenome` passam a vir preenchidos | `400 ERRO_VALIDACAO` (`detalhes.primeiroNome`, `detalhes.sobrenome`); demais como hoje (`409 EMAIL_JA_CADASTRADO`, `429`) |
-| SPEC-API-50 | REST novo (Organizador, CSRF) | `GET` e `PUT /eventos/{id}/site/design`; `GET /site/{endereco}` ganha `design` | `PUT`: `coresPrimaria`, `coresSecundaria`, `coresTexto`, `coresFundo`, `bannerImagemId` (nulo remove), `bannerFocoX/Y`, `secoes` (quatro booleanos) | `200` com a configuração e `bannerUrl` | `400 ERRO_VALIDACAO` (cor, foco, banner); `403` sem permissão; `404` sem evento |
+| SPEC-API-50 | REST novo (Organizador, CSRF) | `GET` e `PUT /eventos/{id}/site/design`; `GET /site/{endereco}` ganha `design` | `PUT`: `corPrimaria`, `corSecundaria`, `corTexto`, `corFundo`, `bannerImagemId` (nulo remove), `bannerFocoX/Y`, `secoes` (quatro booleanos) | `200` com a configuração e `bannerUrl` | `400 ERRO_VALIDACAO` (cor, foco, banner); `403` sem permissão; `404` sem evento |
 
 A prévia mostra só conteúdo `PUBLICADA`, como o site ficará (REF-RN-43). O envio pela prévia não existe (não há `POST`).
 
