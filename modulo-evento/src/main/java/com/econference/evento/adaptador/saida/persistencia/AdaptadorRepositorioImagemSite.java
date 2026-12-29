@@ -23,4 +23,9 @@ public class AdaptadorRepositorioImagemSite implements PortaRepositorioImagemSit
     public Optional<ImagemSite> buscarPorId(UUID imagemId) {
         return repositorioJpa.findById(imagemId);
     }
+
+    @Override
+    public boolean existeDoEvento(UUID imagemId, UUID eventoId) {
+        return repositorioJpa.existsByIdAndEventoId(imagemId, eventoId);
+    }
 }
