@@ -9,6 +9,7 @@ import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -59,10 +60,12 @@ public class ManipuladorExcecoesGlobal {
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
-    public ResponseEntity<RespostaErro> handleUploadExcedido(MaxUploadSizeExceededException ex) {
+    public ResponseEntity<RespostaErro> handleUploadExcedido(MaxUploadSizeExceededException ex, WebRequest requisicao) {
         log.warn("Upload acima do limite: {}", ex.getMessage());
+        String codigo = requisicao.getDescription(false).contains("/imagens")
+                ? "IMAGEM_TAMANHO_EXCEDIDO" : "LOGO_TAMANHO_EXCEDIDO";
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
-                .body(new RespostaErro("Arquivo excede o tamanho máximo de 10 MB", "LOGO_TAMANHO_EXCEDIDO"));
+                .body(new RespostaErro("Arquivo excede o tamanho máximo de 10 MB", codigo));
     }
 
     @ExceptionHandler(AutenticacaoExcecao.class)
