@@ -1,16 +1,23 @@
 package com.econference.application;
 
 import com.econference.EConferenceApplication;
+import com.econference.evento.dominio.TokenInscricao;
+import com.econference.utilitario.contrato.DadosInscricaoEmail;
+import com.econference.utilitario.contrato.PortaNotificacaoEmail;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mail.MailSendException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.sql.Timestamp;
@@ -23,8 +30,13 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.function.BooleanSupplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -38,6 +50,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class InscricaoSiteIT {
 
     private static final String SENHA = "Senha@1234";
+
+    @MockitoBean
+    private PortaNotificacaoEmail portaNotificacaoEmail;
+
+    @Value("${app.inscricao.token-segredo}")
+    private String tokenSegredo;
 
     @Autowired
     private MockMvc mockMvc;
@@ -191,6 +209,62 @@ class InscricaoSiteIT {
         assertThat(jdbcTemplate.queryForObject(
                 "SELECT vagas_ocupadas FROM evento.modalidades_inscricao WHERE id = ?", Integer.class,
                 UUID.fromString(modalidadeId))).isEqualTo(1);
+    }
+
+    @Test
+    void confirmacaoEnviaEmailComLinkDeAcompanhamentoEMarcaEnvio() throws Exception {
+        Cookie organizador = organizador();
+        String endereco = enderecoUnico();
+        String eventoId = eventoPublicadoComInscricoesAbertas(organizador, endereco);
+        String modalidadeId = criarModalidade(eventoId, organizador, "{\"nome\":\"Ouvinte\",\"tipo\":\"GRATUITA\","
+                + "\"quantidade\":10,\"ordem\":1,\"ativa\":true}");
+
+        inscrever(endereco, modalidadeId, "Eva@Exemplo.com").andExpect(status().isCreated());
+
+        ArgumentCaptor<DadosInscricaoEmail> captor = ArgumentCaptor.forClass(DadosInscricaoEmail.class);
+        verify(portaNotificacaoEmail, timeout(5000)).enviarInscricaoConfirmada(captor.capture());
+        DadosInscricaoEmail dados = captor.getValue();
+        assertThat(dados.destinatario()).isEqualTo("eva@exemplo.com");
+        assertThat(dados.modalidadePaga()).isFalse();
+        String semente = jdbcTemplate.queryForObject(
+                "SELECT token_semente FROM evento.inscricoes WHERE evento_id = ?", String.class, UUID.fromString(eventoId));
+        assertThat(dados.tokenBruto()).isEqualTo(TokenInscricao.tokenDe(tokenSegredo, semente));
+        aguardar(() -> contarInscricoesComEnvio(eventoId) == 1);
+    }
+
+    @Test
+    void falhaDeEnvioMantemInscricaoSemMarcarEnvio() throws Exception {
+        Cookie organizador = organizador();
+        String endereco = enderecoUnico();
+        String eventoId = eventoPublicadoComInscricoesAbertas(organizador, endereco);
+        String modalidadeId = criarModalidade(eventoId, organizador, "{\"nome\":\"Ouvinte\",\"tipo\":\"GRATUITA\","
+                + "\"quantidade\":10,\"ordem\":1,\"ativa\":true}");
+        doThrow(new MailSendException("smtp indisponivel")).when(portaNotificacaoEmail)
+                .enviarInscricaoConfirmada(any());
+
+        inscrever(endereco, modalidadeId, "f@exemplo.com").andExpect(status().isCreated());
+
+        verify(portaNotificacaoEmail, timeout(5000)).enviarInscricaoConfirmada(any());
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM evento.inscricoes WHERE evento_id = ?", Integer.class,
+                UUID.fromString(eventoId))).isEqualTo(1);
+        assertThat(contarInscricoesComEnvio(eventoId)).isZero();
+    }
+
+    private int contarInscricoesComEnvio(String eventoId) {
+        return jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM evento.inscricoes WHERE evento_id = ? AND email_enviado_em IS NOT NULL",
+                Integer.class, UUID.fromString(eventoId));
+    }
+
+    private static void aguardar(BooleanSupplier condicao) throws InterruptedException {
+        long limite = System.currentTimeMillis() + 5000;
+        while (!condicao.getAsBoolean()) {
+            if (System.currentTimeMillis() > limite) {
+                throw new AssertionError("Condicao nao atendida no prazo");
+            }
+            Thread.sleep(50);
+        }
     }
 
     private org.springframework.test.web.servlet.ResultActions inscrever(String endereco, String modalidadeId,

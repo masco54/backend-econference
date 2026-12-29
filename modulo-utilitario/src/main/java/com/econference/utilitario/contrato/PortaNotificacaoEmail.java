@@ -6,4 +6,6 @@ package com.econference.utilitario.contrato;
 public interface PortaNotificacaoEmail {
 
     void enviarConviteEquipe(String destinatario, String tokenBruto);
+
+    void enviarInscricaoConfirmada(DadosInscricaoEmail dados);
 }

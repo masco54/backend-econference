@@ -4,7 +4,9 @@ import com.econference.evento.aplicacao.porta.saida.PortaRepositorioInscricao;
 import com.econference.evento.dominio.Inscricao;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.UUID;
 
 @Component
@@ -16,6 +18,12 @@ public class AdaptadorRepositorioInscricao implements PortaRepositorioInscricao 
     @Override
     public boolean existeEmailNoEvento(UUID eventoId, String email) {
         return repositorioJpa.existsByEventoIdAndEmail(eventoId, email);
+    }
+
+    @Override
+    @Transactional
+    public void registrarEnvioEmail(UUID inscricaoId, Instant enviadoEm) {
+        repositorioJpa.marcarEmailEnviado(inscricaoId, enviadoEm);
     }
 
     @Override

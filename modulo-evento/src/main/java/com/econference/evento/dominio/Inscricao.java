@@ -71,6 +71,9 @@ public class Inscricao {
     @Column(name = "hash_token", nullable = false, unique = true, length = 64)
     private String hashToken;
 
+    @Column(name = "email_enviado_em")
+    private Instant emailEnviadoEm;
+
     /** InscriÃ§Ã£o nasce CONFIRMADA e sem cobrança (SPEC-RN-26): paga grava o preÃ§o como valor. */
     public static Inscricao confirmar(UUID eventoId, ModalidadeInscricao modalidade, String primeiroNome,
                                       String sobrenome, String email, Instant aceitoEm, String versaoPolitica,

@@ -20,8 +20,14 @@ public record TokenInscricao(String semente, String hash) {
     public static TokenInscricao gerar(String segredo) {
         byte[] bytesSemente = new byte[32];
         ALEATORIO.nextBytes(bytesSemente);
-        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(hmac(segredo, bytesSemente));
-        return new TokenInscricao(Base64.getUrlEncoder().withoutPadding().encodeToString(bytesSemente), hashDe(token));
+        String semente = Base64.getUrlEncoder().withoutPadding().encodeToString(bytesSemente);
+        return new TokenInscricao(semente, hashDe(tokenDe(segredo, semente)));
+    }
+
+    /** Recalcula o token bruto a partir da semente guardada; o token em si nunca fica no banco. */
+    public static String tokenDe(String segredo, String semente) {
+        byte[] bytesSemente = Base64.getUrlDecoder().decode(semente);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(hmac(segredo, bytesSemente));
     }
 
     private static byte[] hmac(String segredo, byte[] semente) {

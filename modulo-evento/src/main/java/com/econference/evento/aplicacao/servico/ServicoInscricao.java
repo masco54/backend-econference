@@ -11,6 +11,7 @@ import com.econference.evento.dominio.Inscricao;
 import com.econference.evento.dominio.ModalidadeInscricao;
 import com.econference.evento.dominio.SituacaoInscricaoSite;
 import com.econference.evento.dominio.StatusEvento;
+import com.econference.evento.dominio.TipoModalidade;
 import com.econference.evento.dominio.TokenInscricao;
 import com.econference.utilitario.excecao.ConflitoNegocioExcecao;
 import com.econference.utilitario.excecao.ErroRequisicaoExcecao;
@@ -113,7 +114,10 @@ public class ServicoInscricao implements CasoUsoInscricao {
             throw emailJaInscrito();
         }
 
-        publicador.publishEvent(new InscricaoConfirmada(inscricao.getId(), eventoId, modalidade.getId()));
+        publicador.publishEvent(new InscricaoConfirmada(inscricao.getId(), eventoId, modalidade.getId(),
+                email, nome, inscricao.getTokenSemente(), evento.getTitulo(), modalidade.getNome(),
+                modalidade.getTipo() == TipoModalidade.PAGA, evento.getDataInicioUtc(),
+                evento.getDataTerminoUtc()));
         return new Resultado(inscricao, modalidade);
     }
 
