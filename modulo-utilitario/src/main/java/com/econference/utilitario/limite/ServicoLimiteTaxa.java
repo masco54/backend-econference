@@ -39,6 +39,14 @@ public class ServicoLimiteTaxa {
         }
     }
 
+    /**
+     * Verifica e registra em uma só operação atômica; a tentativa recusada não é registrada.
+     */
+    public synchronized void verificarERegistrar(String chave, int maximo, Duration janela) {
+        verificarPermitido(chave, maximo, janela);
+        registrar(chave, janela);
+    }
+
     public synchronized void registrar(String chave, Duration janela) {
         Instant agora = relogio.instant();
         recentes(chave, agora, janela).addLast(agora);

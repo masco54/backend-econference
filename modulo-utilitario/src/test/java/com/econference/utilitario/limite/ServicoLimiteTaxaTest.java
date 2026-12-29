@@ -53,6 +53,20 @@ class ServicoLimiteTaxaTest {
         assertDoesNotThrow(() -> servico.verificarPermitido("ip-b", 1, JANELA));
     }
 
+    @Test
+    void verificarERegistrarBloqueiaSemRegistrarATentativaRecusada() {
+        RelogioManual relogio = new RelogioManual(Instant.parse("2026-12-26T12:00:00Z"));
+        ServicoLimiteTaxa servico = new ServicoLimiteTaxa(relogio);
+
+        servico.verificarERegistrar("ip", 2, JANELA);
+        servico.verificarERegistrar("ip", 2, JANELA);
+        assertThrows(LimiteTentativasExcedidoExcecao.class,
+                () -> servico.verificarERegistrar("ip", 2, JANELA));
+
+        relogio.avancar(JANELA);
+        assertDoesNotThrow(() -> servico.verificarPermitido("ip", 2, JANELA));
+    }
+
     private static final class RelogioManual extends Clock {
 
         private Instant instante;
