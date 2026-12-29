@@ -15,6 +15,12 @@
 | Slice | Status | Commit | Observação |
 | :--- | :--- | :--- | :--- |
 | S00 | concluído (baseline registrado); C3 vermelho pré-existente | a registrar | ver `00-S00-harness.md` |
-| S01 a S37 | bloqueados: exigem C3 verde (falha pré-existente em `ConfiguracaoSeguranca`, decisão humana) | — | ver `00-S00-harness.md` |
+| S01 a S32 | concluídos (ver handoffs `NN-SXX-*.md`; C3 verde desde o S01) | ver `git log` | — |
+| S33 | concluído (consulta por token, 156 testes C3 verdes) | a registrar | ver `33-S33-consulta-inscricao.md` |
+| S34 | concluído (lista paginada de inscritos, 158 testes C3 verdes) | a registrar | ver `34-S34-lista-inscritos.md` |
+| S35 | concluído (CSV de inscritos, 160 testes C3 verdes) | a registrar | ver `35-S35-csv-inscritos.md` |
+| S37 | concluído (nome e sobrenome na criação rápida, 162 testes C3 verdes) | a registrar | ver `37-S37-nome-criacao-rapida.md` |
+| S36 | pendente (fechamento) | — | — |
 
-- 09-S09-S10-convites.md: S09 e S10 concluidos (commit 749cca0). Proximo: S11.
+- 09-S09-S10-convites.md: S09 e S10 concluidos (commit 749cca0).
+- Próximo: S34 (lista de inscritos), depois S35, S37 e S36.
