@@ -22,6 +22,11 @@ public class AdaptadorRepositorioInscricao implements PortaRepositorioInscricao 
     }
 
     @Override
+    public Optional<Inscricao> buscarPorHashToken(String hashToken) {
+        return repositorioJpa.findByHashToken(hashToken);
+    }
+
+    @Override
     @Transactional
     public void registrarEnvioEmail(UUID inscricaoId, Instant enviadoEm) {
         repositorioJpa.marcarEmailEnviado(inscricaoId, enviadoEm);

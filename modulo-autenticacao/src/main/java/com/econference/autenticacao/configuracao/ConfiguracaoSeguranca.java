@@ -97,6 +97,7 @@ public class ConfiguracaoSeguranca {
                 ).permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/convites/consulta", "/api/v1/convites/ativacao").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/site/*/inscricoes").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/inscricoes/consulta").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/eventos/*/logo").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/imagens/*").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/site/**").permitAll()

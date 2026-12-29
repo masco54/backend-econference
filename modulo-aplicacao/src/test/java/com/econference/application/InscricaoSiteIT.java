@@ -297,6 +297,74 @@ class InscricaoSiteIT {
         verify(portaNotificacaoEmail, after(300).times(1)).enviarInscricaoConfirmada(any());
     }
 
+    @Test
+    void consultaComTokenDevolveSoAquelaInscricao() throws Exception {
+        Cookie organizador = organizador();
+        String endereco = enderecoUnico();
+        String eventoId = eventoPublicadoComInscricoesAbertas(organizador, endereco);
+        String modalidadeId = criarModalidade(eventoId, organizador, "{\"nome\":\"Ouvinte\",\"tipo\":\"GRATUITA\","
+                + "\"quantidade\":10,\"ordem\":1,\"ativa\":true}");
+        inscrever(endereco, modalidadeId, "ana.consulta@exemplo.com").andExpect(status().isCreated());
+        inscrever(endereco, modalidadeId, "bia.consulta@exemplo.com").andExpect(status().isCreated());
+
+        Csrf csrf = obterCsrf();
+        consultar(csrf, tokenDaInscricao(eventoId, "ana.consulta@exemplo.com"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("ana.consulta@exemplo.com"))
+                .andExpect(jsonPath("$.situacao").value("CONFIRMADA"))
+                .andExpect(jsonPath("$.modalidadeNome").value("Ouvinte"))
+                .andExpect(jsonPath("$.cobrado").value(false))
+                .andExpect(jsonPath("$.primeiroNome").value("Nome"))
+                .andExpect(jsonPath("$.sobrenome").value("Sobrenome"))
+                .andExpect(jsonPath("$.evento.enderecoSite").value(endereco))
+                .andExpect(jsonPath("$.evento.status").value("PUBLICADO"))
+                .andExpect(jsonPath("$.token").doesNotExist())
+                .andExpect(jsonPath("$.tokenSemente").doesNotExist())
+                .andExpect(jsonPath("$.hashToken").doesNotExist());
+    }
+
+    @Test
+    void consultaComTokenDesconhecidoEhNaoEncontrado() throws Exception {
+        Csrf csrf = obterCsrf();
+        consultar(csrf, "token-que-nao-existe")
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.codigo").value("NAO_ENCONTRADO"));
+    }
+
+    @Test
+    void consultaSemCsrfEhRecusada() throws Exception {
+        mockMvc.perform(post("/api/v1/inscricoes/consulta")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"token\":\"qualquer\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void consultaSemTokenEhErroDeValidacao() throws Exception {
+        Csrf csrf = obterCsrf();
+        mockMvc.perform(post("/api/v1/inscricoes/consulta")
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codigo").value("ERRO_VALIDACAO"));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions consultar(Csrf csrf, String token) throws Exception {
+        return mockMvc.perform(post("/api/v1/inscricoes/consulta")
+                .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"token\":\"" + token + "\"}"));
+    }
+
+    /** Token bruto só existe fora do banco: recalculado a partir da semente gravada, como o e-mail faz. */
+    private String tokenDaInscricao(String eventoId, String email) {
+        String semente = jdbcTemplate.queryForObject(
+                "SELECT token_semente FROM evento.inscricoes WHERE evento_id = ? AND email = ?", String.class,
+                UUID.fromString(eventoId), email);
+        return TokenInscricao.tokenDe(tokenSegredo, semente);
+    }
+
     private int contarInscricoesComEnvio(String eventoId) {
         return jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM evento.inscricoes WHERE evento_id = ? AND email_enviado_em IS NOT NULL",

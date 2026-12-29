@@ -123,6 +123,19 @@ public class ServicoInscricao implements CasoUsoInscricao {
         return new Resultado(inscricao, modalidade, false);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public Detalhe consultar(String token) {
+        Inscricao inscricao = repositorioInscricao.buscarPorHashToken(TokenInscricao.hashDe(token))
+                .orElseThrow(() -> new RecursoNaoEncontradoExcecao("Inscrição", "token"));
+        Evento evento = repositorioEvento.buscarPorId(inscricao.getEventoId())
+                .orElseThrow(() -> new RecursoNaoEncontradoExcecao("Inscrição", "token"));
+        ModalidadeInscricao modalidade = repositorioModalidade
+                .buscarDoEvento(inscricao.getModalidadeId(), evento.getId())
+                .orElseThrow(() -> new RecursoNaoEncontradoExcecao("Inscrição", "token"));
+        return new Detalhe(inscricao, modalidade, evento);
+    }
+
     /**
      * Reenvia o link da inscricao ja existente. Nao grava nada: a resposta 409 e montada pelo controlador,
      * depois do commit, para que o ouvinte AFTER_COMMIT dispare (SPEC-ERR-12).

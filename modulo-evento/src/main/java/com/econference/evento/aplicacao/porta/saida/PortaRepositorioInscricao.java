@@ -14,4 +14,6 @@ public interface PortaRepositorioInscricao {
     Inscricao salvarConfirmando(Inscricao inscricao);
 
     void registrarEnvioEmail(UUID inscricaoId, Instant enviadoEm);
+
+    Optional<Inscricao> buscarPorHashToken(String hashToken);
 }

@@ -40,7 +40,8 @@ public record TokenInscricao(String semente, String hash) {
         }
     }
 
-    private static String hashDe(String token) {
+    /** SHA-256 hexadecimal do token; é a chave de busca no banco, pois o token bruto não é guardado. */
+    public static String hashDe(String token) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);

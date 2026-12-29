@@ -1,5 +1,6 @@
 package com.econference.evento.aplicacao.porta.entrada;
 
+import com.econference.evento.dominio.Evento;
 import com.econference.evento.dominio.Inscricao;
 import com.econference.evento.dominio.ModalidadeInscricao;
 
@@ -10,8 +11,13 @@ public interface CasoUsoInscricao {
     /** Inscreve sem login (SPEC-API-31). Erros de perÃ­odo, e-mail, modalidade e vaga viram {@code ConflitoNegocioExcecao}. */
     Resultado inscrever(String endereco, ComandoInscricao comando);
 
+    /** Consulta pelo token do link (SPEC-API-32). Token desconhecido vira {@code RecursoNaoEncontradoExcecao}. */
+    Detalhe consultar(String token);
+
     record ComandoInscricao(UUID modalidadeId, String primeiroNome, String sobrenome, String email,
                             boolean aceitePrivacidade) {}
 
     record Resultado(Inscricao inscricao, ModalidadeInscricao modalidade, boolean jaInscrito) {}
+
+    record Detalhe(Inscricao inscricao, ModalidadeInscricao modalidade, Evento evento) {}
 }

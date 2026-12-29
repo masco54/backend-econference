@@ -14,6 +14,8 @@ public interface RepositorioInscricaoJpa extends JpaRepository<Inscricao, UUID> 
 
     Optional<Inscricao> findByEventoIdAndEmail(UUID eventoId, String email);
 
+    Optional<Inscricao> findByHashToken(String hashToken);
+
     @Modifying
     @Query("update Inscricao i set i.emailEnviadoEm = :enviadoEm where i.id = :id")
     int marcarEmailEnviado(@Param("id") UUID id, @Param("enviadoEm") Instant enviadoEm);
