@@ -5,6 +5,7 @@ import com.econference.utilitario.excecao.ConflitoNegocioExcecao;
 import com.econference.utilitario.excecao.ErroRequisicaoExcecao;
 import com.econference.utilitario.excecao.NegocioExcecao;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -86,6 +87,9 @@ public class Evento extends EntidadeBase {
     @Column(name = "endereco_site", length = 60)
     private String enderecoSite;
 
+    @Embedded
+    private DesignSite design;
+
     public static Evento novoRascunho(UUID organizadorId, String nome, TipoEvento tipo, FormatoEvento formato) {
         Evento evento = new Evento();
         evento.organizadorId = organizadorId;
@@ -94,6 +98,7 @@ public class Evento extends EntidadeBase {
         evento.tipo = tipo;
         evento.formato = formato;
         evento.status = StatusEvento.RASCUNHO;
+        evento.design = DesignSite.padrao();
         return evento;
     }
 
@@ -141,6 +146,12 @@ public class Evento extends EntidadeBase {
         if (status == StatusEvento.ENCERRADO) {
             throw new ConflitoNegocioExcecao("EVENTO_ENCERRADO", "Evento encerrado é somente leitura");
         }
+    }
+
+    /** Design do site pode mudar em rascunho e publicado, mas não após o encerramento (SPEC-RN-35). */
+    public void definirDesign(DesignSite novoDesign) {
+        verificarNaoEncerrado();
+        this.design = novoDesign;
     }
 
     public void definirLogo(String nomeArquivo) {

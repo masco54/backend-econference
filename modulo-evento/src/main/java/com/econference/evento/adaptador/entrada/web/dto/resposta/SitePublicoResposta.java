@@ -20,7 +20,8 @@ public record SitePublicoResposta(
         String localEndereco,
         String logoUrl,
         InscricaoResposta inscricao,
-        List<PaginaMenuResposta> paginas) {
+        List<PaginaMenuResposta> paginas,
+        DesignSiteResposta design) {
 
     public record InscricaoResposta(
             String situacao,

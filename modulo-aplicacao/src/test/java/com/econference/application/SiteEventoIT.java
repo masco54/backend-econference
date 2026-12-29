@@ -166,6 +166,93 @@ class SiteEventoIT {
                 .andExpect(jsonPath("$.endereco").value("login-2"));
     }
 
+    @Test
+    void designPadraoEhRetornadoSemBanner() throws Exception {
+        Cookie organizador = organizador();
+        String eventoId = criarEvento(organizador);
+
+        mockMvc.perform(get("/api/v1/eventos/" + eventoId + "/site/design").cookie(organizador))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.corPrimaria").value("#1D4ED8"))
+                .andExpect(jsonPath("$.bannerUrl").doesNotExist())
+                .andExpect(jsonPath("$.secoes.sobre").value(true))
+                .andExpect(jsonPath("$.secoes.paginas").value(true));
+    }
+
+    @Test
+    void designGravadoAparecePeloSitePublico() throws Exception {
+        Cookie organizador = organizador();
+        String eventoId = criarEvento(organizador);
+        String endereco = enderecoUnico();
+        Csrf csrf = obterCsrf();
+        definir(eventoId, organizador, csrf, "{\"enderecoSite\":\"" + endereco + "\"}")
+                .andExpect(status().isOk());
+        publicar(eventoId);
+        jdbcTemplate.update("INSERT INTO evento.enderecos_publicados (endereco, evento_id) VALUES (?, ?)",
+                endereco, UUID.fromString(eventoId));
+
+        definirDesign(eventoId, organizador, csrf, "{\"corPrimaria\":\"#ff0000\",\"corSecundaria\":\"#00ff00\","
+                        + "\"corTexto\":\"#111111\",\"corFundo\":\"#fafafa\",\"bannerFocoX\":10,\"bannerFocoY\":90,"
+                        + "\"secoes\":{\"sobre\":false,\"botaoInscricao\":true,\"noticias\":true,\"paginas\":false}}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.corPrimaria").value("#FF0000"))
+                .andExpect(jsonPath("$.secoes.sobre").value(false));
+
+        mockMvc.perform(get("/api/v1/site/" + endereco))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.design.corPrimaria").value("#FF0000"))
+                .andExpect(jsonPath("$.design.bannerFocoY").value(90))
+                .andExpect(jsonPath("$.design.secoes.sobre").value(false))
+                .andExpect(jsonPath("$.design.secoes.paginas").value(false));
+    }
+
+    @Test
+    void designRecusaCorForaDoFormatoHexadecimal() throws Exception {
+        Cookie organizador = organizador();
+        String eventoId = criarEvento(organizador);
+
+        definirDesign(eventoId, organizador, obterCsrf(),
+                "{\"corPrimaria\":\"azul\",\"corSecundaria\":\"#00ff00\",\"corTexto\":\"#111111\","
+                        + "\"corFundo\":\"#fafafa\",\"bannerFocoX\":50,\"bannerFocoY\":50}")
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void bannerDeOutroEventoOuAcimaDe5MbEhRecusado() throws Exception {
+        Cookie organizador = organizador();
+        String eventoId = criarEvento(organizador);
+        String outroEventoId = criarEvento(organizador);
+        Csrf csrf = obterCsrf();
+        String corpoComBanner = "{\"corPrimaria\":\"#1D4ED8\",\"corSecundaria\":\"#0F766E\",\"corTexto\":\"#1F2937\","
+                + "\"corFundo\":\"#FFFFFF\",\"bannerImagemId\":\"%s\",\"bannerFocoX\":50,\"bannerFocoY\":50}";
+
+        definirDesign(eventoId, organizador, csrf, String.format(corpoComBanner,
+                imagemSite(outroEventoId, 1024)))
+                .andExpect(status().isBadRequest());
+        definirDesign(eventoId, organizador, csrf, String.format(corpoComBanner,
+                imagemSite(eventoId, 5L * 1024 * 1024 + 1)))
+                .andExpect(status().isBadRequest());
+        definirDesign(eventoId, organizador, csrf, String.format(corpoComBanner,
+                imagemSite(eventoId, 5L * 1024 * 1024)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bannerUrl").exists());
+    }
+
+    private ResultActions definirDesign(String eventoId, Cookie organizador, Csrf csrf, String corpo)
+            throws Exception {
+        return mockMvc.perform(put("/api/v1/eventos/" + eventoId + "/site/design")
+                .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), organizador)
+                .contentType(MediaType.APPLICATION_JSON).content(corpo));
+    }
+
+    private String imagemSite(String eventoId, long tamanho) {
+        UUID imagemId = UUID.randomUUID();
+        jdbcTemplate.update("INSERT INTO evento.imagens_site (id, evento_id, arquivo, tipo_midia, tamanho, criado_por) "
+                        + "VALUES (?, ?, ?, 'image/png', ?, ?)",
+                imagemId, UUID.fromString(eventoId), imagemId + ".png", tamanho, UUID.randomUUID());
+        return imagemId.toString();
+    }
+
     private ResultActions sugestao(String eventoId, Cookie organizador) throws Exception {
         return mockMvc.perform(get("/api/v1/eventos/" + eventoId + "/site/endereco/sugestao").cookie(organizador));
     }

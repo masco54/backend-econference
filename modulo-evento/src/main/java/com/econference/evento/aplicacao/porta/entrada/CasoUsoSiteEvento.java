@@ -1,5 +1,6 @@
 package com.econference.evento.aplicacao.porta.entrada;
 
+import com.econference.evento.dominio.DesignSite;
 import com.econference.evento.dominio.DisponibilidadeEndereco;
 import com.econference.evento.dominio.Evento;
 
@@ -12,4 +13,8 @@ public interface CasoUsoSiteEvento {
     DisponibilidadeEndereco verificarDisponibilidade(UUID eventoId, String enderecoInformado);
 
     String sugerirEndereco(UUID eventoId);
+
+    DesignSite consultarDesign(UUID eventoId);
+
+    Evento definirDesign(UUID eventoId, DesignSite design);
 }

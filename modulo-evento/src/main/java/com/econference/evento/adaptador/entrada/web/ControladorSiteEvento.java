@@ -1,7 +1,10 @@
 package com.econference.evento.adaptador.entrada.web;
 
+import com.econference.evento.adaptador.entrada.web.dto.mapeador.MapeadorDesignSite;
 import com.econference.evento.adaptador.entrada.web.dto.mapeador.MapeadorEvento;
+import com.econference.evento.adaptador.entrada.web.dto.requisicao.RequisicaoDesignSite;
 import com.econference.evento.adaptador.entrada.web.dto.requisicao.RequisicaoSiteEvento;
+import com.econference.evento.adaptador.entrada.web.dto.resposta.DesignSiteResposta;
 import com.econference.evento.adaptador.entrada.web.dto.resposta.DisponibilidadeEnderecoResposta;
 import com.econference.evento.adaptador.entrada.web.dto.resposta.EventoResposta;
 import com.econference.evento.adaptador.entrada.web.dto.resposta.SugestaoEnderecoResposta;
@@ -18,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
 
-/** Endereço do site do evento (SPEC-API-11 e 12). */
+/** Endereço e design do site do evento (SPEC-API-11, 12 e 50). */
 @RestController
 @RequestMapping("/api/v1/eventos/{eventoId}/site")
 @RequiredArgsConstructor
@@ -26,11 +29,24 @@ public class ControladorSiteEvento {
 
     private final CasoUsoSiteEvento siteEvento;
     private final MapeadorEvento mapeador;
+    private final MapeadorDesignSite mapeadorDesign;
 
     @PutMapping
     public EventoResposta definirEndereco(@PathVariable UUID eventoId,
                                           @RequestBody RequisicaoSiteEvento requisicao) {
         return mapeador.paraResposta(siteEvento.definirEndereco(eventoId, requisicao.enderecoSite()));
+    }
+
+    @GetMapping("/design")
+    public DesignSiteResposta consultarDesign(@PathVariable UUID eventoId) {
+        return mapeadorDesign.paraResposta(siteEvento.consultarDesign(eventoId));
+    }
+
+    @PutMapping("/design")
+    public DesignSiteResposta definirDesign(@PathVariable UUID eventoId,
+                                            @RequestBody RequisicaoDesignSite requisicao) {
+        return mapeadorDesign.paraResposta(
+                siteEvento.definirDesign(eventoId, mapeadorDesign.paraDominio(requisicao)).getDesign());
     }
 
     @GetMapping("/endereco/disponibilidade")

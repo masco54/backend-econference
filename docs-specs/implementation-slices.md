@@ -626,6 +626,21 @@ Ordem cronológica: a numérica, exceto a S37, executada antes da S36. Só as de
 - **Arquivos candidatos:** `[UT]\contrato\PortaCriacaoContaOrganizador.java`; `[AU]\adaptador\saida\identidade\AdaptadorCriacaoContaOrganizador.java`; `[EV]\adaptador\entrada\web\ControladorCriacaoRapida.java`, `dto\requisicao\RequisicaoCriacaoRapida.java`; `[EV]\aplicacao\porta\entrada\CasoUsoCriacaoRapida.java`; `[EV]\aplicacao\servico\ServicoCriacaoRapida.java`; `[IT]\CriacaoRapidaControladorIT.java`; `docs\postman\econference.postman_collection.json`.
 - **Rollback:** reverter o commit. Publicar em ambiente só junto com o front (SPEC §14).
 
+### S38 - Design do site do evento
+
+- **Objetivo:** guardar cores, banner com foco e seções ligáveis do site público; expor `GET`/`PUT /eventos/{id}/site/design` e o campo `design` no site público.
+- **Dependências:** S00, S12, S15. Executar antes da S36.
+- **Source IDs:** `PRD:` PRD-ESC-18. `SPEC:` SPEC-RF-26, SPEC-RN-35, SPEC-API-50, SPEC-DAD-12, SPEC-TST-16.
+- **Acceptance Criteria:**
+  - [ ] Cores em `#RRGGBB` (validadas no domínio); padrão preenchido em todo rascunho
+  - [ ] Banner de outro evento ou acima de 5 MB rejeitado com `400 ERRO_VALIDACAO`; foco 0–100
+  - [ ] Edição permitida em rascunho e publicado; bloqueada em encerrado
+  - [ ] `secoes` ausente assume as quatro seções ativas
+  - [ ] Site público devolve `design` com URL do banner
+- **Validações:** C1–C4; unitário (`DesignSiteTest`); IT (`SiteEventoIT`), que exige Testcontainers ou Docker.
+- **Arquivos candidatos:** `V5__site_design.sql`; `[EV]\dominio\DesignSite.java`, `Evento.java`; `[EV]\aplicacao\servico\ServicoSiteEvento.java`; `[EV]\adaptador\entrada\web\ControladorSiteEvento.java`, `dto\mapeador\MapeadorDesignSite.java`, `MapeadorSitePublico.java`; `[IT]\SiteEventoIT.java`.
+- **Rollback:** reverter o commit. A V5 só pode ser revertida por migration nova se já tiver sido aplicada.
+
 ### S36 - Fechamento
 
 - **Objetivo:** provar a regressão completa e documentar.
