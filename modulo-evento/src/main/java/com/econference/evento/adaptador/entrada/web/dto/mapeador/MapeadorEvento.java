@@ -102,7 +102,7 @@ public class MapeadorEvento {
                 periodo.encerramentoEfetivo());
     }
 
-    private String urlLogo(Evento evento) {
+    public String urlLogo(Evento evento) {
         return evento.getLogoCaminho() == null ? null : "/api/v1/eventos/%s/logo".formatted(evento.getId());
     }
 

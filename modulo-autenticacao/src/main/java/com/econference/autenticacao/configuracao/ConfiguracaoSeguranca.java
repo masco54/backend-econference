@@ -98,6 +98,7 @@ public class ConfiguracaoSeguranca {
                 .requestMatchers(HttpMethod.POST, "/api/v1/convites/consulta", "/api/v1/convites/ativacao").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/eventos/*/logo").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/imagens/*").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/site/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/eventos/administracao/**").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/eventos/*").hasRole("ADMINISTRADOR")
                 .anyRequest().authenticated();
