@@ -61,4 +61,17 @@ public class Noticia extends EntidadeBase {
             this.capaImagemId = capaImagemId;
         }
     }
+
+    /** Primeira publicação grava {@code publicadaEm}; republicar mantém a data original (SPEC-RN-19). */
+    public void publicar(Instant agora) {
+        this.situacao = SituacaoNoticia.PUBLICADA;
+        if (this.publicadaEm == null) {
+            this.publicadaEm = agora;
+        }
+    }
+
+    /** Volta a rascunho e mantém {@code publicadaEm} para uma republicação futura. */
+    public void despublicar() {
+        this.situacao = SituacaoNoticia.RASCUNHO;
+    }
 }

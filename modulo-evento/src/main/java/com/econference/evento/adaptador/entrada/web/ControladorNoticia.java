@@ -64,6 +64,16 @@ public class ControladorNoticia {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/{noticiaId}/publicacao")
+    public NoticiaResposta publicar(@PathVariable UUID eventoId, @PathVariable UUID noticiaId) {
+        return NoticiaResposta.de(noticias.publicar(eventoId, noticiaId));
+    }
+
+    @PostMapping("/{noticiaId}/despublicacao")
+    public NoticiaResposta despublicar(@PathVariable UUID eventoId, @PathVariable UUID noticiaId) {
+        return NoticiaResposta.de(noticias.despublicar(eventoId, noticiaId));
+    }
+
     private static ComandoNoticia comando(RequisicaoNoticia requisicao) {
         return new ComandoNoticia(requisicao.titulo(), requisicao.conteudo(), requisicao.capaImagemId());
     }

@@ -15,6 +15,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.time.Instant;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -123,6 +124,44 @@ class NoticiaIT {
         mockMvc.perform(get("/api/v1/eventos/" + eventoId + "/noticias").cookie(outro))
                 .andExpect(status().isNotFound());
         criar(eventoId, outro, "Alheia", "<p>x</p>").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void publicarEDespublicarSaoIdempotentesEMantemPrimeiraPublicacao() throws Exception {
+        Cookie organizador = organizador();
+        String eventoId = criarEvento(organizador);
+        String noticiaId = JsonPath.read(criar(eventoId, organizador, "Pub", "<p>x</p>")
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString(), "$.id");
+
+        Instant publicadaEm = publicadaEmDe(acao(eventoId, noticiaId, organizador, "publicacao")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.situacao").value("PUBLICADA"))
+                .andReturn().getResponse().getContentAsString());
+
+        assertThat(publicadaEmDe(acao(eventoId, noticiaId, organizador, "publicacao")
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString())).isEqualTo(publicadaEm);
+        assertThat(publicadaEmDe(acao(eventoId, noticiaId, organizador, "despublicacao")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.situacao").value("RASCUNHO"))
+                .andReturn().getResponse().getContentAsString())).isEqualTo(publicadaEm);
+        acao(eventoId, noticiaId, organizador, "despublicacao")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.situacao").value("RASCUNHO"));
+        assertThat(publicadaEmDe(acao(eventoId, noticiaId, organizador, "publicacao")
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString())).isEqualTo(publicadaEm);
+    }
+
+    private static Instant publicadaEmDe(String json) {
+        return Instant.parse(JsonPath.read(json, "$.publicadaEm"));
+    }
+
+    private ResultActions acao(String eventoId, String noticiaId, Cookie organizador, String acao) throws Exception {
+        Csrf csrf = obterCsrf();
+        return mockMvc.perform(post("/api/v1/eventos/" + eventoId + "/noticias/" + noticiaId + "/" + acao)
+                .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), organizador));
     }
 
     private ResultActions criar(String eventoId, Cookie organizador, String titulo, String conteudo) throws Exception {

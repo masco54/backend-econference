@@ -28,8 +28,9 @@ Concluído. C1, C2 (coberto pela fase test do C3), C3 e C4 verdes.
 - SPEC-RF-12 (site-inscricao-evento-spec.md:60), SPEC-RN-19 (:99), SPEC-RN-01 (:81), SPEC-API-14 a 18 (:336-340), SPEC-DAD-08 (:298), SPEC-SEG-02 (:470), SPEC-SEG-06 (:474), SPEC-RNF-07 (:130), §8.3 `NoticiaResumo`/`Noticia` (:382-383). PRD-ESC-08, PRD-ESC-19, PRD-RNF-09.
 
 ## Decisões e pendências
+- Correção (S21): S20 usava `exigirPrincipal` (só o dono). SPEC-RN-01 e a tabela de API dizem Organizador (dono ou convidado ACEITO), e o convidado configura notícias. Corrigido para `exigirOrganizador` em todas as operações. Não membros continuam recebendo 404.
 - V3 adiciona `criado_em` e `atualizado_em` a `evento.noticias`. A SPEC-DAD-08 não os lista, mas SPEC-DAD-07 e a regra de auditoria exigem. V2 já aplicada não foi alterada.
-- Leitura e escrita usam `exigirPrincipal` (dono ou convidado ACEITO). SPEC-RN-01 diz que o convidado configura notícias; a tabela de API diz "Organizador". Escolhi a RN-01. Se a SPEC for o critério, troque para `exigirOrganizador`.
+- Leitura e escrita usam `exigirOrganizador` (dono ou convidado ACEITO), conforme SPEC-RN-01 e a tabela de API. (A versão original usava `exigirPrincipal` por engano; corrigida no S21.)
 - Pendente de S18: o upload de imagem ainda exige organizador. Com a escolha acima, convidado pode usar capa de imagem enviada pelo organizador, mas não enviar imagem.
 - Limite de conteúdo medido com `String.length()` sobre o HTML já sanitizado. É conservador em relação ao `VARCHAR(100000)`.
 - Vazio após sanitizar: sem texto (tags removidas) e sem `<img>`.

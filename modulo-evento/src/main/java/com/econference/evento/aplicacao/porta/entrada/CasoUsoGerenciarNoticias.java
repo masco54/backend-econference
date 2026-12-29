@@ -17,6 +17,12 @@ public interface CasoUsoGerenciarNoticias {
 
     void excluir(UUID eventoId, UUID noticiaId);
 
+    /** Idempotente; {@code publicadaEm} mantém a primeira publicação (SPEC-API-19). */
+    Noticia publicar(UUID eventoId, UUID noticiaId);
+
+    /** Idempotente (SPEC-API-20). */
+    Noticia despublicar(UUID eventoId, UUID noticiaId);
+
     /** {@code capaImagemId} nulo mantém a capa atual na atualização (SPEC-API-17). */
     record ComandoNoticia(String titulo, String conteudo, UUID capaImagemId) {
     }
