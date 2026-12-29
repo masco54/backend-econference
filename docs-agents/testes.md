@@ -4,6 +4,7 @@
 
 - Testes de integração (Failsafe): `modulo-aplicacao/src/test/java/com/econference/application/*IT.java`
   - `AutenticacaoControladorIT`, `CriacaoRapidaControladorIT`, `EventoControladorIT`, `ExecutorBootstrapAdminIT`, `MigracaoV1IT`.
+  - `MatrizAcessoGestaoIT`: matriz principal × convidado aceito × revogado × estranho × admin nas rotas de gestão do evento, além de CSRF 403 em escrita.
 - Testes unitários (Surefire, `*Test.java`):
   - `modulo-autenticacao`: `ModelosEmailTest`, `ServicoJwtTest`.
   - `modulo-evento`: `ChecklistPublicacaoTest`, `DadosModalidadeTest`, `ServicoChecklistPublicacaoTest`, `ServicoEncerramentoAutomaticoTest`.
@@ -25,7 +26,7 @@ mvn -B verify
 mvn -B -pl modulo-aplicacao -Dit.test=AutenticacaoControladorIT verify
 ```
 
-Última execução de `mvn -B test` (nesta revisão): BUILD SUCCESS, sem falhas. Os `*IT` não foram executados (Docker indisponível). O comando `-Dit.test=...` não foi verificado.
+Última execução (S36, Docker 28.5.1 ativo): `mvn -B test` com 45 testes unitários, BUILD SUCCESS; `mvn -B verify` com 166 testes (45 unitários + 121 `*IT`), BUILD SUCCESS. O comando `-Dit.test=...` não foi verificado.
 
 ## Pontos de atenção
 

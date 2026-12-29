@@ -55,7 +55,7 @@ curl http://localhost:8080/api/v1/autenticacao/saude
 ```
 
 - Alternativa documentada no README: `mvn spring-boot:run -pl modulo-aplicacao -Dspring-boot.run.profiles=local`.
-- Testes de integração (`*IT`, Failsafe): `mvn -B verify`. Exigem Docker; não foram executados nesta revisão, pois o Docker não está disponível. Detalhes em `docs-agents/testes.md`.
+- Testes de integração (`*IT`, Failsafe): `mvn -B verify`. Exigem Docker; executados no S36 com Docker ativo (166 testes, BUILD SUCCESS). Detalhes em `docs-agents/testes.md`.
 - Não existe `mvnw` na raiz: use `mvn`. O README cita `./mvnw`, que está desatualizado.
 - **Lint/formatação:** não configurados (sem spotless, checkstyle, PMD ou SpotBugs nos POMs).
 - Use `clean` após renomear pacotes, classes ou migrations (RULES §8).

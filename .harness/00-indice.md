@@ -20,7 +20,7 @@
 | S34 | concluído (lista paginada de inscritos, 158 testes C3 verdes) | a registrar | ver `34-S34-lista-inscritos.md` |
 | S35 | concluído (CSV de inscritos, 160 testes C3 verdes) | a registrar | ver `35-S35-csv-inscritos.md` |
 | S37 | concluído (nome e sobrenome na criação rápida, 162 testes C3 verdes) | a registrar | ver `37-S37-nome-criacao-rapida.md` |
-| S36 | pendente (fechamento) | — | — |
+| S36 | concluído (matriz de acesso e CSRF, 166 testes C3 verdes) | a registrar | ver `36-S36-fechamento.md` |
 
 - 09-S09-S10-convites.md: S09 e S10 concluidos (commit 749cca0).
 - Próximo: S34 (lista de inscritos), depois S35, S37 e S36.
