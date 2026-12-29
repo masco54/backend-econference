@@ -16,6 +16,9 @@ public interface PortaRepositorioPagina {
     /** Por {@code ordem} e depois {@code criadoEm} (SPEC-API-21). */
     List<Pagina> listarDoEvento(UUID eventoId);
 
+    /** Página publicada do evento pelo endereço (SPEC-API-42). */
+    Optional<Pagina> buscarPublicadaPorEndereco(UUID eventoId, String endereco);
+
     /** Verifica o endereço entre as páginas do evento, ignorando a página {@code excetoId} (pode ser nula). */
     boolean existeEnderecoNoEvento(UUID eventoId, String endereco, UUID excetoId);
 

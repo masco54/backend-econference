@@ -116,6 +116,86 @@ class SitePublicoIT {
                 .andExpect(jsonPath("$.statusEvento").value("ENCERRADO"));
     }
 
+    @Test
+    void noticiasPublicadasSaoListadasSemLoginPorPublicacaoDesc() throws Exception {
+        Cookie organizador = organizador();
+        String endereco = enderecoUnico();
+        String eventoId = criarEvento(organizador);
+        definir(eventoId, organizador, obterCsrf(), "{\"enderecoSite\":\"" + endereco + "\"}")
+                .andExpect(status().isOk());
+        publicarComSite(eventoId, endereco);
+
+        String primeira = criarNoticia(eventoId, organizador, "Primeira");
+        publicarNoticia(eventoId, organizador, primeira);
+        Thread.sleep(5);
+        String segunda = criarNoticia(eventoId, organizador, "Segunda");
+        publicarNoticia(eventoId, organizador, segunda);
+        criarNoticia(eventoId, organizador, "Rascunho");
+
+        mockMvc.perform(get("/api/v1/site/" + endereco + "/noticias"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalItens").value(2))
+                .andExpect(jsonPath("$.itens[0].id").value(segunda))
+                .andExpect(jsonPath("$.itens[1].id").value(primeira))
+                .andExpect(jsonPath("$.itens[0].conteudo").doesNotExist());
+    }
+
+    @Test
+    void noticiaESuaPaginaSoSaoLidasQuandoPublicadasNoProprioSite() throws Exception {
+        Cookie organizador = organizador();
+        String endereco = enderecoUnico();
+        String eventoId = criarEvento(organizador);
+        definir(eventoId, organizador, obterCsrf(), "{\"enderecoSite\":\"" + endereco + "\"}")
+                .andExpect(status().isOk());
+        publicarComSite(eventoId, endereco);
+
+        String noticia = criarNoticia(eventoId, organizador, "Publicada");
+        publicarNoticia(eventoId, organizador, noticia);
+        String rascunho = criarNoticia(eventoId, organizador, "Rascunho");
+        String pagina = criarPagina(eventoId, organizador, "Contato");
+        publicarPagina(eventoId, organizador, pagina);
+        criarPagina(eventoId, organizador, "Oculta");
+
+        mockMvc.perform(get("/api/v1/site/" + endereco + "/noticias/" + noticia))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conteudo").value("Conteudo da noticia"));
+        mockMvc.perform(get("/api/v1/site/" + endereco + "/noticias/" + rascunho))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/site/" + endereco + "/paginas/contato"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conteudo").value("<p>Texto</p>"));
+        mockMvc.perform(get("/api/v1/site/" + endereco + "/paginas/oculta"))
+                .andExpect(status().isNotFound());
+
+        String outroEndereco = enderecoUnico();
+        String outroEvento = criarEvento(organizador);
+        definir(outroEvento, organizador, obterCsrf(), "{\"enderecoSite\":\"" + outroEndereco + "\"}")
+                .andExpect(status().isOk());
+        publicarComSite(outroEvento, outroEndereco);
+        mockMvc.perform(get("/api/v1/site/" + outroEndereco + "/noticias/" + noticia))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/site/" + outroEndereco + "/paginas/contato"))
+                .andExpect(status().isNotFound());
+    }
+
+    private String criarNoticia(String eventoId, Cookie organizador, String titulo) throws Exception {
+        Csrf csrf = obterCsrf();
+        var resultado = mockMvc.perform(post("/api/v1/eventos/" + eventoId + "/noticias")
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), organizador)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"titulo\":\"" + titulo + "\",\"conteudo\":\"Conteudo da noticia\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        return JsonPath.read(resultado.getResponse().getContentAsString(), "$.id");
+    }
+
+    private void publicarNoticia(String eventoId, Cookie organizador, String noticiaId) throws Exception {
+        Csrf csrf = obterCsrf();
+        mockMvc.perform(post("/api/v1/eventos/" + eventoId + "/noticias/" + noticiaId + "/publicacao")
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), organizador))
+                .andExpect(status().isOk());
+    }
+
     private void situacao(String endereco, String esperada) throws Exception {
         mockMvc.perform(get("/api/v1/site/" + endereco))
                 .andExpect(status().isOk())

@@ -1,6 +1,7 @@
 package com.econference.evento.adaptador.saida.persistencia;
 
 import com.econference.evento.dominio.Pagina;
+import com.econference.evento.dominio.SituacaoPagina;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -18,6 +19,8 @@ public interface RepositorioPaginaJpa extends JpaRepository<Pagina, UUID> {
     List<Pagina> findByEventoIdOrderByOrdemAscCriadoEmAsc(UUID eventoId);
 
     boolean existsByEventoIdAndEndereco(UUID eventoId, String endereco);
+
+    Optional<Pagina> findByEventoIdAndEnderecoAndSituacao(UUID eventoId, String endereco, SituacaoPagina situacao);
 
     boolean existsByEventoIdAndEnderecoAndIdNot(UUID eventoId, String endereco, UUID id);
 

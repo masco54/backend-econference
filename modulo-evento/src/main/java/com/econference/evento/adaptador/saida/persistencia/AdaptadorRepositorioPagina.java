@@ -2,6 +2,7 @@ package com.econference.evento.adaptador.saida.persistencia;
 
 import com.econference.evento.aplicacao.porta.saida.PortaRepositorioPagina;
 import com.econference.evento.dominio.Pagina;
+import com.econference.evento.dominio.SituacaoPagina;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -28,6 +29,11 @@ public class AdaptadorRepositorioPagina implements PortaRepositorioPagina {
     @Override
     public List<Pagina> listarDoEvento(UUID eventoId) {
         return repositorioJpa.findByEventoIdOrderByOrdemAscCriadoEmAsc(eventoId);
+    }
+
+    @Override
+    public Optional<Pagina> buscarPublicadaPorEndereco(UUID eventoId, String endereco) {
+        return repositorioJpa.findByEventoIdAndEnderecoAndSituacao(eventoId, endereco, SituacaoPagina.PUBLICADA);
     }
 
     @Override
