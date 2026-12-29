@@ -150,6 +150,43 @@ class PaginaIT {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void publicaDespublicaEOrdenaExigindoTodosOsIds() throws Exception {
+        Cookie organizador = organizador();
+        String eventoId = criarEvento(organizador);
+        String umId = criarPagina(eventoId, organizador, "{\"titulo\":\"Um\",\"conteudo\":\"<p>1</p>\"}");
+        String doisId = criarPagina(eventoId, organizador, "{\"titulo\":\"Dois\",\"conteudo\":\"<p>2</p>\"}");
+
+        Csrf csrf = obterCsrf();
+        mockMvc.perform(post("/api/v1/eventos/" + eventoId + "/paginas/" + umId + "/publicacao")
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), organizador))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.situacao").value("PUBLICADA"));
+        mockMvc.perform(post("/api/v1/eventos/" + eventoId + "/paginas/" + umId + "/despublicacao")
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), organizador))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.situacao").value("RASCUNHO"));
+
+        Csrf csrfOrdem = obterCsrf();
+        mockMvc.perform(put("/api/v1/eventos/" + eventoId + "/paginas/ordem")
+                        .header("X-XSRF-TOKEN", csrfOrdem.token()).cookie(csrfOrdem.cookie(), organizador)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"paginaIds\":[\"" + umId + "\"]}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(put("/api/v1/eventos/" + eventoId + "/paginas/ordem")
+                        .header("X-XSRF-TOKEN", csrfOrdem.token()).cookie(csrfOrdem.cookie(), organizador)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"paginaIds\":[\"" + umId + "\",\"" + umId + "\"]}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(put("/api/v1/eventos/" + eventoId + "/paginas/ordem")
+                        .header("X-XSRF-TOKEN", csrfOrdem.token()).cookie(csrfOrdem.cookie(), organizador)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"paginaIds\":[\"" + doisId + "\",\"" + umId + "\"]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(doisId))
+                .andExpect(jsonPath("$[1].id").value(umId));
+    }
+
     private String criarPagina(String eventoId, Cookie organizador, String corpo) throws Exception {
         return JsonPath.read(criar(eventoId, organizador, corpo)
                 .andExpect(status().isCreated())

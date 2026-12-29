@@ -1,5 +1,6 @@
 package com.econference.evento.adaptador.entrada.web;
 
+import com.econference.evento.adaptador.entrada.web.dto.requisicao.RequisicaoOrdemPaginas;
 import com.econference.evento.adaptador.entrada.web.dto.requisicao.RequisicaoPagina;
 import com.econference.evento.adaptador.entrada.web.dto.resposta.PaginaResposta;
 import com.econference.evento.adaptador.entrada.web.dto.resposta.PaginaResumoResposta;
@@ -50,6 +51,23 @@ public class ControladorPagina {
                                     @PathVariable UUID paginaId,
                                     @Valid @RequestBody RequisicaoPagina requisicao) {
         return PaginaResposta.de(paginas.atualizar(eventoId, paginaId, comando(requisicao)));
+    }
+
+    @PostMapping("/{paginaId}/publicacao")
+    public PaginaResposta publicar(@PathVariable UUID eventoId, @PathVariable UUID paginaId) {
+        return PaginaResposta.de(paginas.publicar(eventoId, paginaId));
+    }
+
+    @PostMapping("/{paginaId}/despublicacao")
+    public PaginaResposta despublicar(@PathVariable UUID eventoId, @PathVariable UUID paginaId) {
+        return PaginaResposta.de(paginas.despublicar(eventoId, paginaId));
+    }
+
+    @PutMapping("/ordem")
+    public List<PaginaResumoResposta> ordenar(@PathVariable UUID eventoId,
+                                              @Valid @RequestBody RequisicaoOrdemPaginas requisicao) {
+        return paginas.ordenar(eventoId, requisicao.paginaIds()).stream()
+                .map(PaginaResumoResposta::de).toList();
     }
 
     @DeleteMapping("/{paginaId}")

@@ -7,14 +7,24 @@ import com.econference.evento.dominio.EnderecoSite;
 import com.econference.evento.dominio.Pagina;
 import com.econference.utilitario.contrato.PortaUsuarioAtual;
 import com.econference.utilitario.excecao.ConflitoNegocioExcecao;
+import com.econference.utilitario.excecao.ErroRequisicaoExcecao;
 import com.econference.utilitario.excecao.RecursoNaoEncontradoExcecao;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ServicoPagina implements CasoUsoGerenciarPaginas {
@@ -23,6 +33,7 @@ public class ServicoPagina implements CasoUsoGerenciarPaginas {
     private final ServicoAcessoEvento acessoEvento;
     private final ValidadorConteudoSite validadorConteudo;
     private final PortaUsuarioAtual usuarioAtual;
+    private final Clock relogio;
 
     @Override
     @Transactional(readOnly = true)
@@ -72,6 +83,46 @@ public class ServicoPagina implements CasoUsoGerenciarPaginas {
     public void excluir(UUID eventoId, UUID paginaId) {
         acessoEvento.exigirOrganizador(eventoId);
         repositorioPagina.excluir(buscar(eventoId, paginaId));
+    }
+
+    @Override
+    @Transactional
+    public Pagina publicar(UUID eventoId, UUID paginaId) {
+        acessoEvento.exigirOrganizador(eventoId);
+        Pagina pagina = buscar(eventoId, paginaId);
+        pagina.publicar(Instant.now(relogio).truncatedTo(ChronoUnit.MICROS));
+        log.info("pagina_publicada eventoId={}", eventoId);
+        return repositorioPagina.salvar(pagina);
+    }
+
+    @Override
+    @Transactional
+    public Pagina despublicar(UUID eventoId, UUID paginaId) {
+        acessoEvento.exigirOrganizador(eventoId);
+        Pagina pagina = buscar(eventoId, paginaId);
+        pagina.despublicar();
+        return repositorioPagina.salvar(pagina);
+    }
+
+    @Override
+    @Transactional
+    public List<Pagina> ordenar(UUID eventoId, List<UUID> paginaIds) {
+        acessoEvento.exigirOrganizador(eventoId);
+        repositorioPagina.bloquearPaginasDoEvento(eventoId);
+        List<Pagina> paginas = repositorioPagina.listarDoEvento(eventoId);
+        Set<UUID> idsDoEvento = paginas.stream().map(Pagina::getId).collect(Collectors.toSet());
+        boolean completa = paginaIds != null
+                && paginaIds.size() == idsDoEvento.size()
+                && new HashSet<>(paginaIds).equals(idsDoEvento);
+        if (!completa) {
+            throw new ErroRequisicaoExcecao("ERRO_VALIDACAO",
+                    "A ordem deve conter todos os IDs de páginas do evento, sem repetição", null);
+        }
+        Map<UUID, Pagina> porId = paginas.stream().collect(Collectors.toMap(Pagina::getId, p -> p));
+        for (int posicao = 0; posicao < paginaIds.size(); posicao++) {
+            porId.get(paginaIds.get(posicao)).posicionar(posicao);
+        }
+        return repositorioPagina.listarDoEvento(eventoId);
     }
 
     private Pagina buscar(UUID eventoId, UUID paginaId) {

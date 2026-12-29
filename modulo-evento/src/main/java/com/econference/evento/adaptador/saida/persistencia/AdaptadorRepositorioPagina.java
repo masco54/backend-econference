@@ -46,4 +46,9 @@ public class AdaptadorRepositorioPagina implements PortaRepositorioPagina {
     public void excluir(Pagina pagina) {
         repositorioJpa.delete(pagina);
     }
+
+    @Override
+    public void bloquearPaginasDoEvento(UUID eventoId) {
+        repositorioJpa.bloquearIdsDoEvento(eventoId);
+    }
 }

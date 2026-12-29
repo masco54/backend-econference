@@ -62,6 +62,22 @@ public class Pagina extends EntidadeBase {
         return pagina;
     }
 
+    /** Primeira publicação grava {@code publicadaEm}; republicar mantém a data original (SPEC-RN-19). */
+    public void publicar(Instant agora) {
+        this.situacao = SituacaoPagina.PUBLICADA;
+        if (this.publicadaEm == null) {
+            this.publicadaEm = agora;
+        }
+    }
+
+    public void despublicar() {
+        this.situacao = SituacaoPagina.RASCUNHO;
+    }
+
+    public void posicionar(int ordem) {
+        this.ordem = ordem;
+    }
+
     /** Endereço e ordem nulos mantêm os atuais; capa nula mantém a capa (SPEC-API-24). A situação não muda. */
     public void atualizar(String titulo, String conteudo, UUID capaImagemId, String endereco, Integer ordem) {
         this.titulo = titulo;

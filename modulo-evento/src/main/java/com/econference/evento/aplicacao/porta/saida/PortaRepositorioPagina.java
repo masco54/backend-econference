@@ -23,4 +23,7 @@ public interface PortaRepositorioPagina {
     int proximaOrdem(UUID eventoId);
 
     void excluir(Pagina pagina);
+
+    /** Serializa a reordenação do evento. Bloqueia as linhas de páginas do evento até o fim da transação. */
+    void bloquearPaginasDoEvento(UUID eventoId);
 }
