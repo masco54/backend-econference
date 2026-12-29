@@ -34,12 +34,14 @@ public class AdaptadorCriacaoContaOrganizador implements PortaCriacaoContaOrgani
     private final ApplicationEventPublisher publicador;
 
     @Override
-    public ContaCriada criarContaOrganizador(String email, String senha) {
+    public ContaCriada criarContaOrganizador(String primeiroNome, String sobrenome, String email, String senha) {
         if (repositorioUsuario.existsByEmail(email)) {
             throw new EmailJaExisteExcecao(email);
         }
 
         Usuario usuario = Usuario.builder()
+                .primeiroNome(primeiroNome)
+                .sobrenome(sobrenome)
                 .email(email)
                 .hashSenha(passwordEncoder.encode(senha))
                 .emailVerificado(false)

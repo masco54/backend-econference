@@ -106,6 +106,28 @@
           ]
         },
         {
+          "name": "Criação rápida de evento",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-XSRF-TOKEN", "value": "{{xsrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"primeiroNome\": \"Ana\",\n  \"sobrenome\": \"Silva\",\n  \"nomeEvento\": \"Congresso de Exemplo\",\n  \"email\": \"ana.silva@example.com\",\n  \"senha\": \"Senha@123\",\n  \"tipoEvento\": \"CONGRESSO\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/eventos/criacao-rapida",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "eventos", "criacao-rapida"]
+            },
+            "description": "Cria a conta do organizador, a sessão (cookie `auth_token`) e um evento em RASCUNHO.\n\n**Campos obrigatórios:** `primeiroNome` e `sobrenome` (2 a 50 caracteres), `nomeEvento` (5 a 200), `email`, `senha` (8 a 100), `tipoEvento`.\n\n**Respostas:**\n- `201 Created` → `eventoId`, `usuario` com nome e sobrenome, cookie `auth_token`\n- `400 ERRO_VALIDACAO` → campos inválidos em `detalhes`; nada é criado\n- `409 EMAIL_JA_CADASTRADO` → e-mail já cadastrado\n- `429 LIMITE_TENTATIVAS_EXCEDIDO` → mais de 10 tentativas por hora por IP\n\nRequer CSRF: preencha `xsrfToken` com o cookie `XSRF-TOKEN` obtido em `GET /api/v1/autenticacao/csrf`."
+          },
+          "response": []
+        },
+        {
           "name": "Verify Email",
           "request": {
             "method": "POST",

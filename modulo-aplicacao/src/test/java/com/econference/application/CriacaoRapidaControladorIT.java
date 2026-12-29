@@ -141,6 +141,48 @@ class CriacaoRapidaControladorIT {
                 Integer.class, email)).isZero();
     }
 
+    @Test
+    void criacaoRapida_gravaNomeESobrenomeNaContaEDevolveEmUsuario() throws Exception {
+        String email = emailUnico();
+
+        var resultado = postComCsrf(ip("10.1.0.8"),
+                corpoComNomes("Marina", "Souza", "Congresso Nomes", email, SENHA_VALIDA, "CONGRESSO"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.usuario.primeiroNome").value("Marina"))
+                .andExpect(jsonPath("$.usuario.sobrenome").value("Souza"))
+                .andReturn();
+
+        String usuarioId = JsonPath.read(resultado.getResponse().getContentAsString(), "$.usuarioId");
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT primeiro_nome || ' ' || sobrenome FROM autenticacao.usuarios WHERE id = ?",
+                String.class, UUID.fromString(usuarioId))).isEqualTo("Marina Souza");
+    }
+
+    @Test
+    void criacaoRapida_nomeOuSobrenomeAusenteOuForaDeTamanhoRetorna400SemContaNemEvento() throws Exception {
+        int usuariosAntes = contarUsuarios();
+        int eventosAntes = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM evento.eventos", Integer.class);
+
+        postComCsrf(ip("10.1.0.9"),
+                "{\"nomeEvento\":\"Sem Nome\",\"email\":\"" + emailUnico() + "\",\"senha\":\"" + SENHA_VALIDA
+                        + "\",\"tipoEvento\":\"CONGRESSO\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codigo").value("ERRO_VALIDACAO"))
+                .andExpect(jsonPath("$.detalhes.primeiroNome").exists())
+                .andExpect(jsonPath("$.detalhes.sobrenome").exists());
+        postComCsrf(ip("10.1.0.9"), corpoComNomes("A", "Silva", "Ev Curto", emailUnico(), SENHA_VALIDA, "CONGRESSO"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detalhes.primeiroNome").exists());
+        postComCsrf(ip("10.1.0.9"),
+                corpoComNomes("Ana", "S".repeat(51), "Ev Longo", emailUnico(), SENHA_VALIDA, "CONGRESSO"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detalhes.sobrenome").exists());
+
+        assertThat(contarUsuarios()).isEqualTo(usuariosAntes);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM evento.eventos", Integer.class))
+                .isEqualTo(eventosAntes);
+    }
+
     private ResultActions postComCsrf(RequestPostProcessor origem, String corpo) throws Exception {
         var csrf = obterCsrf();
         return mockMvc.perform(post(URL)
@@ -170,7 +212,13 @@ class CriacaoRapidaControladorIT {
     }
 
     private static String corpo(String nome, String email, String senha, String tipo) {
-        return "{\"nomeEvento\":\"" + nome + "\",\"email\":\"" + email + "\",\"senha\":\"" + senha
+        return corpoComNomes("Ana", "Silva", nome, email, senha, tipo);
+    }
+
+    private static String corpoComNomes(String primeiroNome, String sobrenome, String nome, String email, String senha,
+                                        String tipo) {
+        return "{\"primeiroNome\":\"" + primeiroNome + "\",\"sobrenome\":\"" + sobrenome
+                + "\",\"nomeEvento\":\"" + nome + "\",\"email\":\"" + email + "\",\"senha\":\"" + senha
                 + "\",\"tipoEvento\":\"" + tipo + "\"}";
     }
 

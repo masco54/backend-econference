@@ -30,7 +30,8 @@ public class ServicoCriacaoRapida implements CasoUsoCriacaoRapida {
     @Transactional
     public ResultadoCriacaoRapida criar(ComandoCriacaoRapida comando) {
         String email = comando.email().toLowerCase(Locale.ROOT);
-        ContaCriada conta = portaContaOrganizador.criarContaOrganizador(email, comando.senha());
+        ContaCriada conta = portaContaOrganizador.criarContaOrganizador(comando.primeiroNome(), comando.sobrenome(),
+                email, comando.senha());
         ResponseCookie cookie = portaEmissaoSessao.emitirSessao(conta.usuarioId());
         Evento evento = repositorioEvento.salvar(
                 Evento.novoRascunho(conta.usuarioId(), comando.nomeEvento(), comando.tipo(), null));

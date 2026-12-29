@@ -50,6 +50,8 @@ public class ControladorCriacaoRapida {
         }
 
         var resultado = criacaoRapida.criar(new ComandoCriacaoRapida(
+                requisicao.primeiroNome(),
+                requisicao.sobrenome(),
                 requisicao.nomeEvento(),
                 requisicao.email(),
                 requisicao.senha(),

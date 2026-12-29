@@ -9,7 +9,8 @@ public interface CasoUsoCriacaoRapida {
 
     ResultadoCriacaoRapida criar(ComandoCriacaoRapida comando);
 
-    record ComandoCriacaoRapida(String nomeEvento, String email, String senha, TipoEvento tipo) {
+    record ComandoCriacaoRapida(String primeiroNome, String sobrenome, String nomeEvento, String email, String senha,
+                                TipoEvento tipo) {
     }
 
     record ResultadoCriacaoRapida(ContaCriada conta, Evento evento, ResponseCookie cookie) {
