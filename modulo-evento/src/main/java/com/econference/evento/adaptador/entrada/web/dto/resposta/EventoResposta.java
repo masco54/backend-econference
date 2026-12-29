@@ -22,6 +22,7 @@ public record EventoResposta(
         Instant criadoEm,
         Instant atualizadoEm,
         String temaSite,
-        String enderecoSite
+        String enderecoSite,
+        String papelNoEvento
 ) {
 }

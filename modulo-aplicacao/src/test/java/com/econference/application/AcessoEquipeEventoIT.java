@@ -142,6 +142,23 @@ class AcessoEquipeEventoIT {
     }
 
     @Test
+    void detalheDoEvento_informaPapelNoEventoDoPrincipalEDoConvidado() throws Exception {
+        Cookie organizador = usuarioComPapel("ORGANIZADOR");
+        String eventoId = criarEvento(organizador);
+        UUID convidadoId = criarUsuario("ORGANIZADOR");
+        Cookie convidado = entrar(emailDo(convidadoId));
+        semearConvite(eventoId, convidadoId, "ACEITO");
+
+        mockMvc.perform(get("/api/v1/eventos/" + eventoId).cookie(organizador))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.papelNoEvento").value("PRINCIPAL"));
+
+        mockMvc.perform(get("/api/v1/eventos/" + eventoId).cookie(convidado))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.papelNoEvento").value("CONVIDADO"));
+    }
+
+    @Test
     void administrador_naoGanhaAcessoAoEventoDeOutroOrganizador() throws Exception {
         Cookie organizador = usuarioComPapel("ORGANIZADOR");
         String eventoId = criarEvento(organizador);

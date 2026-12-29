@@ -10,17 +10,26 @@ import com.econference.evento.dominio.ChecklistPublicacao;
 import com.econference.evento.dominio.Evento;
 import com.econference.evento.dominio.PaginaEventos;
 import com.econference.evento.dominio.PaginaMeusEventos;
+import com.econference.evento.dominio.PapelNoEvento;
 import com.econference.evento.dominio.PeriodoInscricao;
+import com.econference.utilitario.contrato.PortaUsuarioAtual;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 
 @Component
+@RequiredArgsConstructor
 public class MapeadorEvento {
 
     private static final String TEMA_SITE_PADRAO = "PADRAO";
 
+    private final PortaUsuarioAtual usuarioAtual;
+
     public EventoResposta paraResposta(Evento evento) {
+        PapelNoEvento papel = usuarioAtual.obterUsuarioAtual().id().equals(evento.getOrganizadorId())
+                ? PapelNoEvento.PRINCIPAL
+                : PapelNoEvento.CONVIDADO;
         return new EventoResposta(
                 evento.getId(),
                 evento.getNome(),
@@ -40,7 +49,8 @@ public class MapeadorEvento {
                 evento.getCriadoEm(),
                 evento.getAtualizadoEm(),
                 TEMA_SITE_PADRAO,
-                evento.getEnderecoSite());
+                evento.getEnderecoSite(),
+                papel.name());
     }
 
     public ChecklistResposta paraChecklistResposta(ChecklistPublicacao checklist) {
