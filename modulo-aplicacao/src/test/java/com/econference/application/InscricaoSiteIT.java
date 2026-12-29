@@ -19,7 +19,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
+import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
@@ -42,6 +44,8 @@ import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -338,6 +342,61 @@ class InscricaoSiteIT {
                 .andExpect(jsonPath("$.totalItens").value(1));
 
         mockMvc.perform(get("/api/v1/eventos/" + eventoId + "/inscricoes").cookie(organizador()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.codigo").value("NAO_ENCONTRADO"));
+    }
+
+    @Test
+    void csvDeInscritosTemBomCabecalhoOrdemCrescenteDataSaoPauloEFormulaNeutralizada() throws Exception {
+        Cookie organizador = organizador();
+        String endereco = enderecoUnico();
+        String eventoId = eventoPublicadoComInscricoesAbertas(organizador, endereco);
+        String modalidadeId = criarModalidade(eventoId, organizador, "{\"nome\":\"Ouvinte\",\"tipo\":\"GRATUITA\","
+                + "\"quantidade\":10,\"ordem\":1,\"ativa\":true}");
+        inscrever(endereco, modalidadeId, "primeiro.csv@exemplo.com").andExpect(status().isCreated());
+        Csrf csrf = obterCsrf();
+        mockMvc.perform(post("/api/v1/site/" + endereco + "/inscricoes")
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(corpoInscricao(modalidadeId, "=1+1", "Teste", "formula.csv@exemplo.com", true)))
+                .andExpect(status().isCreated());
+        jdbcTemplate.update("UPDATE evento.inscricoes SET criado_em = ? WHERE evento_id = ? AND email = ?",
+                Timestamp.from(Instant.parse("2029-12-31T02:30:00Z")), UUID.fromString(eventoId),
+                "primeiro.csv@exemplo.com");
+        jdbcTemplate.update("UPDATE evento.inscricoes SET criado_em = ? WHERE evento_id = ? AND email = ?",
+                Timestamp.from(Instant.parse("2030-01-01T02:30:00Z")), UUID.fromString(eventoId),
+                "formula.csv@exemplo.com");
+
+        MvcResult resultado = mockMvc.perform(get("/api/v1/eventos/" + eventoId + "/inscricoes/exportacao")
+                        .cookie(organizador))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("text/csv"))
+                .andExpect(header().string("Content-Disposition",
+                        "attachment; filename=\"inscritos-" + endereco + ".csv\""))
+                .andReturn();
+        String csv = resultado.getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        assertThat(csv).startsWith("\uFEFF\"Nome\";\"Sobrenome\";\"E-mail\";\"Modalidade\";\"Data da inscrição\"\r\n");
+        assertThat(csv).endsWith("\r\n");
+        assertThat(csv).contains("\"primeiro.csv@exemplo.com\";\"Ouvinte\";\"30/12/2029 23:30\"");
+        assertThat(csv).contains("\"'=1+1\";\"Teste\";\"formula.csv@exemplo.com\";\"Ouvinte\";\"31/12/2029 23:30\"");
+        assertThat(csv.indexOf("primeiro.csv")).isLessThan(csv.indexOf("formula.csv"));
+    }
+
+    @Test
+    void csvSemInscritosTrazSoOCabecalhoEConvidadoBaixaENaoMembroRecebe404() throws Exception {
+        Cookie organizador = organizador();
+        String endereco = enderecoUnico();
+        String eventoId = eventoPublicadoComInscricoesAbertas(organizador, endereco);
+
+        MvcResult resultado = mockMvc.perform(get("/api/v1/eventos/" + eventoId + "/inscricoes/exportacao")
+                        .cookie(convidadoAceito(eventoId)))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertThat(resultado.getResponse().getContentAsString(StandardCharsets.UTF_8))
+                .isEqualTo("\uFEFF\"Nome\";\"Sobrenome\";\"E-mail\";\"Modalidade\";\"Data da inscrição\"\r\n");
+
+        mockMvc.perform(get("/api/v1/eventos/" + eventoId + "/inscricoes/exportacao").cookie(organizador()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.codigo").value("NAO_ENCONTRADO"));
     }

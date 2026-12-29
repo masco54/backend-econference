@@ -4,6 +4,7 @@ import com.econference.evento.dominio.Inscricao;
 import com.econference.evento.dominio.PaginaInscricoes;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -20,4 +21,7 @@ public interface PortaRepositorioInscricao {
 
     /** Inscritos do evento, {@code inscritoEm} desc (SPEC-API-33). */
     PaginaInscricoes listarDoEvento(UUID eventoId, int pagina, int tamanho);
+
+    /** Todos os inscritos do evento, {@code inscritoEm} asc, para o CSV (SPEC-API-34). */
+    List<Inscricao> listarTodosDoEvento(UUID eventoId);
 }

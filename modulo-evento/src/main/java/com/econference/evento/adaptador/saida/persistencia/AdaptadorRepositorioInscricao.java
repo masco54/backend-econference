@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -37,6 +38,11 @@ public class AdaptadorRepositorioInscricao implements PortaRepositorioInscricao 
         Page<Inscricao> resultado = repositorioJpa.findByEventoId(eventoId, pageable);
         return new PaginaInscricoes(resultado.getContent(), resultado.getNumber(), resultado.getSize(),
                 resultado.getTotalElements(), resultado.getTotalPages());
+    }
+
+    @Override
+    public List<Inscricao> listarTodosDoEvento(UUID eventoId) {
+        return repositorioJpa.findByEventoIdOrderByCriadoEmAscIdAsc(eventoId);
     }
 
     @Override

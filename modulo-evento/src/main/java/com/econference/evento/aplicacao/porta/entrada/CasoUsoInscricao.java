@@ -18,6 +18,9 @@ public interface CasoUsoInscricao {
     /** Lista paginada dos inscritos (SPEC-API-33). Principal e convidado veem; não membro recebe 404. */
     PaginaInscritos listarInscritos(UUID eventoId, int pagina, int tamanho);
 
+    /** Dados do CSV de inscritos (SPEC-API-34): o evento dá o nome do arquivo. */
+    Exportacao exportarInscritos(UUID eventoId);
+
     record ComandoInscricao(UUID modalidadeId, String primeiroNome, String sobrenome, String email,
                             boolean aceitePrivacidade) {}
 
@@ -28,4 +31,6 @@ public interface CasoUsoInscricao {
     record InscritoResumo(Inscricao inscricao, String modalidadeNome) {}
 
     record PaginaInscritos(List<InscritoResumo> itens, int pagina, int tamanho, long totalItens, int totalPaginas) {}
+
+    record Exportacao(Evento evento, List<InscritoResumo> inscritos) {}
 }

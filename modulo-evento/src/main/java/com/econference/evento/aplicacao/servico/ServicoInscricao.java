@@ -149,14 +149,26 @@ public class ServicoInscricao implements CasoUsoInscricao {
         acessoEvento.exigirOrganizador(eventoId);
         PaginaInscricoes resultado = repositorioInscricao.listarDoEvento(eventoId, Math.max(pagina, 0),
                 Math.min(Math.max(tamanho, 1), TAMANHO_MAXIMO_INSCRITOS));
+        List<InscritoResumo> itens = comNomeDaModalidade(eventoId, resultado.itens());
+        return new PaginaInscritos(itens, resultado.pagina(), resultado.tamanho(), resultado.totalItens(),
+                resultado.totalPaginas());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Exportacao exportarInscritos(UUID eventoId) {
+        Evento evento = acessoEvento.exigirOrganizador(eventoId);
+        return new Exportacao(evento, comNomeDaModalidade(eventoId,
+                repositorioInscricao.listarTodosDoEvento(eventoId)));
+    }
+
+    private List<InscritoResumo> comNomeDaModalidade(UUID eventoId, List<Inscricao> inscricoes) {
         Map<UUID, String> nomesModalidades = repositorioModalidade.listarDoEvento(eventoId).stream()
                 .collect(Collectors.toMap(ModalidadeInscricao::getId, ModalidadeInscricao::getNome));
-        List<InscritoResumo> itens = resultado.itens().stream()
+        return inscricoes.stream()
                 .map(inscricao -> new InscritoResumo(inscricao,
                         nomesModalidades.getOrDefault(inscricao.getModalidadeId(), "")))
                 .toList();
-        return new PaginaInscritos(itens, resultado.pagina(), resultado.tamanho(), resultado.totalItens(),
-                resultado.totalPaginas());
     }
 
     /**

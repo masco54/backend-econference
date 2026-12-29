@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -17,6 +18,8 @@ public interface RepositorioInscricaoJpa extends JpaRepository<Inscricao, UUID> 
     Optional<Inscricao> findByEventoIdAndEmail(UUID eventoId, String email);
 
     Optional<Inscricao> findByHashToken(String hashToken);
+
+    List<Inscricao> findByEventoIdOrderByCriadoEmAscIdAsc(UUID eventoId);
 
     Page<Inscricao> findByEventoId(UUID eventoId, Pageable pageable);
 
