@@ -1,6 +1,7 @@
 package com.econference.evento.aplicacao.porta.saida;
 
 import com.econference.evento.dominio.Inscricao;
+import com.econference.evento.dominio.PaginaInscricoes;
 
 import java.time.Instant;
 import java.util.Optional;
@@ -16,4 +17,7 @@ public interface PortaRepositorioInscricao {
     void registrarEnvioEmail(UUID inscricaoId, Instant enviadoEm);
 
     Optional<Inscricao> buscarPorHashToken(String hashToken);
+
+    /** Inscritos do evento, {@code inscritoEm} desc (SPEC-API-33). */
+    PaginaInscricoes listarDoEvento(UUID eventoId, int pagina, int tamanho);
 }

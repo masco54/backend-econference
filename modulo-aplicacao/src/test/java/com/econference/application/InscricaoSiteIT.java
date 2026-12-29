@@ -298,6 +298,51 @@ class InscricaoSiteIT {
     }
 
     @Test
+    void listaDeInscritosVemDoPrincipalEmOrdemDecrescenteComPaginaMaxima50() throws Exception {
+        Cookie organizador = organizador();
+        String endereco = enderecoUnico();
+        String eventoId = eventoPublicadoComInscricoesAbertas(organizador, endereco);
+        String modalidadeId = criarModalidade(eventoId, organizador, "{\"nome\":\"Ouvinte\",\"tipo\":\"GRATUITA\","
+                + "\"quantidade\":10,\"ordem\":1,\"ativa\":true}");
+        inscrever(endereco, modalidadeId, "primeiro.lista@exemplo.com").andExpect(status().isCreated());
+        inscrever(endereco, modalidadeId, "segundo.lista@exemplo.com").andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/v1/eventos/" + eventoId + "/inscricoes")
+                        .param("pagina", "0").param("tamanho", "1").cookie(organizador))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.itens.length()").value(1))
+                .andExpect(jsonPath("$.itens[0].email").value("segundo.lista@exemplo.com"))
+                .andExpect(jsonPath("$.itens[0].modalidadeNome").value("Ouvinte"))
+                .andExpect(jsonPath("$.itens[0].token").doesNotExist())
+                .andExpect(jsonPath("$.totalItens").value(2))
+                .andExpect(jsonPath("$.totalPaginas").value(2))
+                .andExpect(jsonPath("$.tamanho").value(1));
+
+        mockMvc.perform(get("/api/v1/eventos/" + eventoId + "/inscricoes")
+                        .param("tamanho", "500").cookie(organizador))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tamanho").value(50));
+    }
+
+    @Test
+    void listaDeInscritosAceitaConvidadoERecusaNaoMembroComNaoEncontrado() throws Exception {
+        Cookie organizador = organizador();
+        String endereco = enderecoUnico();
+        String eventoId = eventoPublicadoComInscricoesAbertas(organizador, endereco);
+        String modalidadeId = criarModalidade(eventoId, organizador, "{\"nome\":\"Ouvinte\",\"tipo\":\"GRATUITA\","
+                + "\"quantidade\":10,\"ordem\":1,\"ativa\":true}");
+        inscrever(endereco, modalidadeId, "lista.convidado@exemplo.com").andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/v1/eventos/" + eventoId + "/inscricoes").cookie(convidadoAceito(eventoId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalItens").value(1));
+
+        mockMvc.perform(get("/api/v1/eventos/" + eventoId + "/inscricoes").cookie(organizador()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.codigo").value("NAO_ENCONTRADO"));
+    }
+
+    @Test
     void consultaComTokenDevolveSoAquelaInscricao() throws Exception {
         Cookie organizador = organizador();
         String endereco = enderecoUnico();
@@ -439,6 +484,29 @@ class InscricaoSiteIT {
                 usuarioId, email, passwordEncoder.encode(SENHA));
         jdbcTemplate.update("INSERT INTO autenticacao.papeis_usuario (usuario_id, papel) VALUES (?, 'ORGANIZADOR')",
                 usuarioId);
+        return entrar(email);
+    }
+
+    /** Usuário com convite ACEITO no evento: acesso de convidado (SPEC-RN-01). */
+    private Cookie convidadoAceito(String eventoId) throws Exception {
+        UUID usuarioId = UUID.randomUUID();
+        String email = "convidado-" + usuarioId + "@econference.test";
+        jdbcTemplate.update(
+                "INSERT INTO autenticacao.usuarios (id, primeiro_nome, sobrenome, email, hash_senha, email_verificado) "
+                        + "VALUES (?, 'Con', 'Vidado', ?, ?, TRUE)",
+                usuarioId, email, passwordEncoder.encode(SENHA));
+        jdbcTemplate.update("INSERT INTO autenticacao.papeis_usuario (usuario_id, papel) VALUES (?, 'ORGANIZADOR')",
+                usuarioId);
+        jdbcTemplate.update(
+                "INSERT INTO evento.convites_organizador (id, evento_id, email, usuario_id, situacao, hash_token, "
+                        + "convidado_em, enviado_em, expira_em, aceito_em) "
+                        + "VALUES (?, ?, ?, ?, 'ACEITO', ?, now(), now(), now() + interval '7 days', now())",
+                UUID.randomUUID(), UUID.fromString(eventoId), email, usuarioId,
+                UUID.randomUUID().toString().replace("-", "") + UUID.randomUUID().toString().replace("-", ""));
+        return entrar(email);
+    }
+
+    private Cookie entrar(String email) throws Exception {
         Csrf csrf = obterCsrf();
         var resultado = mockMvc.perform(post("/api/v1/autenticacao/entrar")
                         .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie())

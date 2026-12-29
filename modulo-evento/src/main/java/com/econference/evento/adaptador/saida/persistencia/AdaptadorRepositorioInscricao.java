@@ -2,7 +2,11 @@ package com.econference.evento.adaptador.saida.persistencia;
 
 import com.econference.evento.aplicacao.porta.saida.PortaRepositorioInscricao;
 import com.econference.evento.dominio.Inscricao;
+import com.econference.evento.dominio.PaginaInscricoes;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,6 +28,15 @@ public class AdaptadorRepositorioInscricao implements PortaRepositorioInscricao 
     @Override
     public Optional<Inscricao> buscarPorHashToken(String hashToken) {
         return repositorioJpa.findByHashToken(hashToken);
+    }
+
+    @Override
+    public PaginaInscricoes listarDoEvento(UUID eventoId, int pagina, int tamanho) {
+        var pageable = PageRequest.of(pagina, tamanho,
+                Sort.by(Sort.Direction.DESC, "criadoEm").and(Sort.by(Sort.Direction.DESC, "id")));
+        Page<Inscricao> resultado = repositorioJpa.findByEventoId(eventoId, pageable);
+        return new PaginaInscricoes(resultado.getContent(), resultado.getNumber(), resultado.getSize(),
+                resultado.getTotalElements(), resultado.getTotalPages());
     }
 
     @Override

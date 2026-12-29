@@ -4,6 +4,7 @@ import com.econference.evento.dominio.Evento;
 import com.econference.evento.dominio.Inscricao;
 import com.econference.evento.dominio.ModalidadeInscricao;
 
+import java.util.List;
 import java.util.UUID;
 
 public interface CasoUsoInscricao {
@@ -14,10 +15,17 @@ public interface CasoUsoInscricao {
     /** Consulta pelo token do link (SPEC-API-32). Token desconhecido vira {@code RecursoNaoEncontradoExcecao}. */
     Detalhe consultar(String token);
 
+    /** Lista paginada dos inscritos (SPEC-API-33). Principal e convidado veem; não membro recebe 404. */
+    PaginaInscritos listarInscritos(UUID eventoId, int pagina, int tamanho);
+
     record ComandoInscricao(UUID modalidadeId, String primeiroNome, String sobrenome, String email,
                             boolean aceitePrivacidade) {}
 
     record Resultado(Inscricao inscricao, ModalidadeInscricao modalidade, boolean jaInscrito) {}
 
     record Detalhe(Inscricao inscricao, ModalidadeInscricao modalidade, Evento evento) {}
+
+    record InscritoResumo(Inscricao inscricao, String modalidadeNome) {}
+
+    record PaginaInscritos(List<InscritoResumo> itens, int pagina, int tamanho, long totalItens, int totalPaginas) {}
 }

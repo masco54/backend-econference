@@ -1,6 +1,8 @@
 package com.econference.evento.adaptador.saida.persistencia;
 
 import com.econference.evento.dominio.Inscricao;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -15,6 +17,8 @@ public interface RepositorioInscricaoJpa extends JpaRepository<Inscricao, UUID> 
     Optional<Inscricao> findByEventoIdAndEmail(UUID eventoId, String email);
 
     Optional<Inscricao> findByHashToken(String hashToken);
+
+    Page<Inscricao> findByEventoId(UUID eventoId, Pageable pageable);
 
     @Modifying
     @Query("update Inscricao i set i.emailEnviadoEm = :enviadoEm where i.id = :id")

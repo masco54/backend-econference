@@ -9,6 +9,7 @@ import com.econference.evento.dominio.EnderecoSite;
 import com.econference.evento.dominio.Evento;
 import com.econference.evento.dominio.Inscricao;
 import com.econference.evento.dominio.ModalidadeInscricao;
+import com.econference.evento.dominio.PaginaInscricoes;
 import com.econference.evento.dominio.SituacaoInscricaoSite;
 import com.econference.evento.dominio.StatusEvento;
 import com.econference.evento.dominio.TipoModalidade;
@@ -26,20 +27,24 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /** Ordem da SPEC-DEC-05 e SPEC-API-31: perÃ­odo, vaga no evento, e-mail, modalidade e, por fim, o contador. */
 @Service
 public class ServicoInscricao implements CasoUsoInscricao {
 
     private static final int TAMANHO_MINIMO_NOME = 2;
+    private static final int TAMANHO_MAXIMO_INSCRITOS = 50;
 
     private final PortaRepositorioEvento repositorioEvento;
     private final PortaRepositorioModalidade repositorioModalidade;
     private final PortaRepositorioInscricao repositorioInscricao;
     private final ApplicationEventPublisher publicador;
     private final Clock relogio;
+    private final ServicoAcessoEvento acessoEvento;
     private final String tokenSegredo;
     private final String versaoPrivacidade;
 
@@ -48,6 +53,7 @@ public class ServicoInscricao implements CasoUsoInscricao {
                             PortaRepositorioInscricao repositorioInscricao,
                             ApplicationEventPublisher publicador,
                             Clock relogio,
+                            ServicoAcessoEvento acessoEvento,
                             @Value("${app.inscricao.token-segredo}") String tokenSegredo,
                             @Value("${app.privacidade.versao:provisoria-1}") String versaoPrivacidade) {
         this.repositorioEvento = repositorioEvento;
@@ -55,6 +61,7 @@ public class ServicoInscricao implements CasoUsoInscricao {
         this.repositorioInscricao = repositorioInscricao;
         this.publicador = publicador;
         this.relogio = relogio;
+        this.acessoEvento = acessoEvento;
         this.tokenSegredo = tokenSegredo;
         this.versaoPrivacidade = versaoPrivacidade;
     }
@@ -134,6 +141,22 @@ public class ServicoInscricao implements CasoUsoInscricao {
                 .buscarDoEvento(inscricao.getModalidadeId(), evento.getId())
                 .orElseThrow(() -> new RecursoNaoEncontradoExcecao("Inscrição", "token"));
         return new Detalhe(inscricao, modalidade, evento);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PaginaInscritos listarInscritos(UUID eventoId, int pagina, int tamanho) {
+        acessoEvento.exigirOrganizador(eventoId);
+        PaginaInscricoes resultado = repositorioInscricao.listarDoEvento(eventoId, Math.max(pagina, 0),
+                Math.min(Math.max(tamanho, 1), TAMANHO_MAXIMO_INSCRITOS));
+        Map<UUID, String> nomesModalidades = repositorioModalidade.listarDoEvento(eventoId).stream()
+                .collect(Collectors.toMap(ModalidadeInscricao::getId, ModalidadeInscricao::getNome));
+        List<InscritoResumo> itens = resultado.itens().stream()
+                .map(inscricao -> new InscritoResumo(inscricao,
+                        nomesModalidades.getOrDefault(inscricao.getModalidadeId(), "")))
+                .toList();
+        return new PaginaInscritos(itens, resultado.pagina(), resultado.tamanho(), resultado.totalItens(),
+                resultado.totalPaginas());
     }
 
     /**
