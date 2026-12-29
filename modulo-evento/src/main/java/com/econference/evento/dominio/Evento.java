@@ -83,6 +83,9 @@ public class Evento extends EntidadeBase {
     @Column(name = "inscricao_prorrogacao_utc")
     private Instant inscricaoProrrogacaoUtc;
 
+    @Column(name = "endereco_site", length = 60)
+    private String enderecoSite;
+
     public static Evento novoRascunho(UUID organizadorId, String nome, TipoEvento tipo, FormatoEvento formato) {
         Evento evento = new Evento();
         evento.organizadorId = organizadorId;
@@ -149,6 +152,23 @@ public class Evento extends EntidadeBase {
      * Substitui o período de inscrição inteiro (SPEC-API-09, SPEC-RN-10 a 13, 31 a 33).
      * Em evento publicado só é aceito uma vez, quando ainda não há período gravado (SPEC-DEC-16).
      */
+    /**
+     * Rascunho aceita trocar ou limpar o endereço. Publicado aceita uma única vez, quando ainda não tem endereço;
+     * a reserva na tabela de endereços publicados é feita pelo serviço, na mesma transação.
+     */
+    public void definirEndereco(String enderecoInformado) {
+        verificarNaoEncerrado();
+        if (isPublicado() && (enderecoSite != null || enderecoInformado == null)) {
+            throw new ConflitoNegocioExcecao("EVENTO_PUBLICADO_IMUTAVEL",
+                    "Evento publicado não pode ter o endereço do site alterado");
+        }
+        String endereco = EnderecoSite.normalizar(enderecoInformado);
+        if (endereco != null) {
+            EnderecoSite.exigirUtilizavel(endereco);
+        }
+        this.enderecoSite = endereco;
+    }
+
     public void substituirPeriodoInscricao(PeriodoInscricao periodo, Instant agora) {
         verificarNaoEncerrado();
         if (isPublicado() && inscricaoInicioUtc != null) {

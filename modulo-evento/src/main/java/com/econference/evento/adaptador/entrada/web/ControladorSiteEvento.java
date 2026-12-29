@@ -1,0 +1,42 @@
+package com.econference.evento.adaptador.entrada.web;
+
+import com.econference.evento.adaptador.entrada.web.dto.mapeador.MapeadorEvento;
+import com.econference.evento.adaptador.entrada.web.dto.requisicao.RequisicaoSiteEvento;
+import com.econference.evento.adaptador.entrada.web.dto.resposta.DisponibilidadeEnderecoResposta;
+import com.econference.evento.adaptador.entrada.web.dto.resposta.EventoResposta;
+import com.econference.evento.aplicacao.porta.entrada.CasoUsoSiteEvento;
+import com.econference.evento.dominio.DisponibilidadeEndereco;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.UUID;
+
+/** Endereço do site do evento (SPEC-API-11 e 12). */
+@RestController
+@RequestMapping("/api/v1/eventos/{eventoId}/site")
+@RequiredArgsConstructor
+public class ControladorSiteEvento {
+
+    private final CasoUsoSiteEvento siteEvento;
+    private final MapeadorEvento mapeador;
+
+    @PutMapping
+    public EventoResposta definirEndereco(@PathVariable UUID eventoId,
+                                          @RequestBody RequisicaoSiteEvento requisicao) {
+        return mapeador.paraResposta(siteEvento.definirEndereco(eventoId, requisicao.enderecoSite()));
+    }
+
+    @GetMapping("/endereco/disponibilidade")
+    public DisponibilidadeEnderecoResposta verificarDisponibilidade(@PathVariable UUID eventoId,
+                                                                    @RequestParam String endereco) {
+        DisponibilidadeEndereco disponibilidade = siteEvento.verificarDisponibilidade(eventoId, endereco);
+        return new DisponibilidadeEnderecoResposta(
+                disponibilidade.endereco(), disponibilidade.disponivel(), disponibilidade.motivo());
+    }
+}

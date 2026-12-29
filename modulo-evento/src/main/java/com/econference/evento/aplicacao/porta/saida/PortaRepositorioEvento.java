@@ -33,4 +33,10 @@ public interface PortaRepositorioEvento {
     PaginaEventos listarRascunhosCriadosAntesDe(Instant limite, int pagina, int tamanho);
 
     boolean excluirSeRascunhoCriadoAntesDe(UUID eventoId, Instant limite);
+
+    /** Grava o endereço em {@code enderecos_publicados}; endereço já ocupado vira 409 ENDERECO_INDISPONIVEL. */
+    void reservarEndereco(UUID eventoId, String endereco);
+
+    /** Evento PUBLICADO ou ENCERRADO que ocupa o endereço, se houver. */
+    Optional<UUID> buscarEventoComEnderecoPublicado(String endereco);
 }

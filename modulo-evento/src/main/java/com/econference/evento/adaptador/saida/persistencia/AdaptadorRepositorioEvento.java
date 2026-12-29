@@ -4,7 +4,9 @@ import com.econference.evento.aplicacao.porta.saida.PortaRepositorioEvento;
 import com.econference.evento.dominio.Evento;
 import com.econference.evento.dominio.PaginaEventos;
 import com.econference.evento.dominio.StatusEvento;
+import com.econference.utilitario.excecao.ConflitoNegocioExcecao;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -67,6 +69,20 @@ public class AdaptadorRepositorioEvento implements PortaRepositorioEvento {
     @Override
     public boolean excluirSeRascunhoCriadoAntesDe(UUID eventoId, Instant limite) {
         return repositorioJpa.excluirSeRascunhoCriadoAntesDe(eventoId, limite) == 1;
+    }
+
+    @Override
+    public void reservarEndereco(UUID eventoId, String endereco) {
+        try {
+            repositorioJpa.inserirEnderecoPublicado(endereco, eventoId);
+        } catch (DataIntegrityViolationException excecao) {
+            throw new ConflitoNegocioExcecao("ENDERECO_INDISPONIVEL", "Endereço já está em uso por outro evento");
+        }
+    }
+
+    @Override
+    public Optional<UUID> buscarEventoComEnderecoPublicado(String endereco) {
+        return repositorioJpa.listarIdsComEnderecoPublicado(endereco).stream().findFirst();
     }
 
     @Override

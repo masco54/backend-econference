@@ -55,4 +55,14 @@ public interface RepositorioEventoJpa extends JpaRepository<Evento, UUID> {
     @Query("delete from Evento e where e.id = :eventoId "
             + "and e.status = com.econference.evento.dominio.StatusEvento.RASCUNHO and e.criadoEm <= :limite")
     int excluirSeRascunhoCriadoAntesDe(@Param("eventoId") UUID eventoId, @Param("limite") Instant limite);
+
+    @Query("select e.id from Evento e where e.enderecoSite = :endereco "
+            + "and e.status in (com.econference.evento.dominio.StatusEvento.PUBLICADO, "
+            + "com.econference.evento.dominio.StatusEvento.ENCERRADO)")
+    List<UUID> listarIdsComEnderecoPublicado(@Param("endereco") String endereco);
+
+    @Modifying
+    @Query(value = "insert into evento.enderecos_publicados (endereco, evento_id) values (:endereco, :eventoId)",
+            nativeQuery = true)
+    int inserirEnderecoPublicado(@Param("endereco") String endereco, @Param("eventoId") UUID eventoId);
 }

@@ -39,7 +39,8 @@ public class MapeadorEvento {
                 evento.getEncerradoEm(),
                 evento.getCriadoEm(),
                 evento.getAtualizadoEm(),
-                TEMA_SITE_PADRAO);
+                TEMA_SITE_PADRAO,
+                evento.getEnderecoSite());
     }
 
     public ChecklistResposta paraChecklistResposta(ChecklistPublicacao checklist) {
