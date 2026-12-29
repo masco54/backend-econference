@@ -12,4 +12,6 @@ public interface RepositorioModalidadeJpa extends JpaRepository<ModalidadeInscri
     Optional<ModalidadeInscricao> findByIdAndEventoId(UUID id, UUID eventoId);
 
     List<ModalidadeInscricao> findByEventoIdOrderByOrdemAscCriadoEmAsc(UUID eventoId);
+
+    List<ModalidadeInscricao> findByEventoIdAndAtivaTrueOrderByOrdemAscCriadoEmAsc(UUID eventoId);
 }

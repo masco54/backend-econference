@@ -13,4 +13,7 @@ public interface PortaRepositorioModalidade {
     Optional<ModalidadeInscricao> buscarDoEvento(UUID modalidadeId, UUID eventoId);
 
     List<ModalidadeInscricao> listarDoEvento(UUID eventoId);
+
+    /** Só modalidades ativas, por {@code ordem} (SPEC-API-43). */
+    List<ModalidadeInscricao> listarAtivasDoEvento(UUID eventoId);
 }

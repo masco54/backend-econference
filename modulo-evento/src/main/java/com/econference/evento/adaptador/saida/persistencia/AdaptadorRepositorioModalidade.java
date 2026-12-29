@@ -29,4 +29,9 @@ public class AdaptadorRepositorioModalidade implements PortaRepositorioModalidad
     public List<ModalidadeInscricao> listarDoEvento(UUID eventoId) {
         return repositorioJpa.findByEventoIdOrderByOrdemAscCriadoEmAsc(eventoId);
     }
+
+    @Override
+    public List<ModalidadeInscricao> listarAtivasDoEvento(UUID eventoId) {
+        return repositorioJpa.findByEventoIdAndAtivaTrueOrderByOrdemAscCriadoEmAsc(eventoId);
+    }
 }

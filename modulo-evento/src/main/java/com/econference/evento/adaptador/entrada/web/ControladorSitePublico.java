@@ -3,6 +3,7 @@ package com.econference.evento.adaptador.entrada.web;
 import com.econference.evento.adaptador.entrada.web.dto.mapeador.MapeadorSitePublico;
 import com.econference.evento.adaptador.entrada.web.dto.resposta.SitePublicoResposta;
 import com.econference.evento.adaptador.entrada.web.dto.mapeador.MapeadorConteudoSitePublico;
+import com.econference.evento.adaptador.entrada.web.dto.resposta.ConteudoSitePublicoResposta.ModalidadePublicaResposta;
 import com.econference.evento.adaptador.entrada.web.dto.resposta.ConteudoSitePublicoResposta.NoticiaPublicaResposta;
 import com.econference.evento.adaptador.entrada.web.dto.resposta.ConteudoSitePublicoResposta.PaginaNoticiasPublicaResposta;
 import com.econference.evento.adaptador.entrada.web.dto.resposta.ConteudoSitePublicoResposta.PaginaPublicaResposta;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.UUID;
 
 /** Site público do evento, sem autenticação (SPEC-API-30). */
@@ -49,5 +51,10 @@ public class ControladorSitePublico {
     public PaginaPublicaResposta obterPagina(@PathVariable String endereco,
                                              @PathVariable String paginaEndereco) {
         return mapeadorConteudo.paraPagina(conteudo.obterPagina(endereco, paginaEndereco));
+    }
+
+    @GetMapping("/{endereco}/modalidades")
+    public List<ModalidadePublicaResposta> listarModalidades(@PathVariable String endereco) {
+        return mapeadorConteudo.paraModalidades(conteudo.listarModalidades(endereco));
     }
 }

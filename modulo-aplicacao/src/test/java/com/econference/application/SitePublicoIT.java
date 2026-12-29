@@ -178,6 +178,47 @@ class SitePublicoIT {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void modalidadesAtivasSaoListadasPorOrdemComDisponibilidadeSemLogin() throws Exception {
+        Cookie organizador = organizador();
+        String endereco = enderecoUnico();
+        String eventoId = criarEvento(organizador);
+        definir(eventoId, organizador, obterCsrf(), "{\"enderecoSite\":\"" + endereco + "\"}")
+                .andExpect(status().isOk());
+        criarModalidade(eventoId, organizador,
+                "{\"nome\":\"Paga\",\"tipo\":\"PAGA\",\"preco\":10.00,\"quantidade\":1,\"ordem\":1,\"ativa\":true}");
+        criarModalidade(eventoId, organizador,
+                "{\"nome\":\"Gratuita\",\"tipo\":\"GRATUITA\",\"quantidade\":5,\"ordem\":2,\"ativa\":true}");
+        criarModalidade(eventoId, organizador,
+                "{\"nome\":\"Inativa\",\"tipo\":\"GRATUITA\",\"quantidade\":5,\"ordem\":0,\"ativa\":false}");
+        jdbcTemplate.update("UPDATE evento.modalidades_inscricao SET vagas_ocupadas = quantidade WHERE evento_id = ? "
+                + "AND nome = 'Paga'", UUID.fromString(eventoId));
+
+        mockMvc.perform(get("/api/v1/site/" + endereco + "/modalidades"))
+                .andExpect(status().isNotFound());
+
+        publicarComSite(eventoId, endereco);
+
+        mockMvc.perform(get("/api/v1/site/" + endereco + "/modalidades"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].nome").value("Paga"))
+                .andExpect(jsonPath("$[0].tipo").value("PAGA"))
+                .andExpect(jsonPath("$[0].preco").value(10.0))
+                .andExpect(jsonPath("$[0].disponibilidade").value("ESGOTADA"))
+                .andExpect(jsonPath("$[1].nome").value("Gratuita"))
+                .andExpect(jsonPath("$[1].preco").doesNotExist())
+                .andExpect(jsonPath("$[1].disponibilidade").value("DISPONIVEL"));
+    }
+
+    private void criarModalidade(String eventoId, Cookie organizador, String corpo) throws Exception {
+        Csrf csrf = obterCsrf();
+        mockMvc.perform(post("/api/v1/eventos/" + eventoId + "/modalidades")
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), organizador)
+                        .contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isCreated());
+    }
+
     private String criarNoticia(String eventoId, Cookie organizador, String titulo) throws Exception {
         Csrf csrf = obterCsrf();
         var resultado = mockMvc.perform(post("/api/v1/eventos/" + eventoId + "/noticias")

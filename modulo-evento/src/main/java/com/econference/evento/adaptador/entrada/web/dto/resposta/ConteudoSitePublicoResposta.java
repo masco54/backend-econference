@@ -1,5 +1,6 @@
 package com.econference.evento.adaptador.entrada.web.dto.resposta;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -27,5 +28,14 @@ public final class ConteudoSitePublicoResposta {
     }
 
     public record PaginaPublicaResposta(String endereco, String titulo, String conteudo, String capaImagemUrl) {
+    }
+
+    /** Disponibilidade pública de modalidade (SPEC-API-43, SPEC-QA-12). */
+    public enum DisponibilidadeModalidade {
+        DISPONIVEL, ESGOTADA
+    }
+
+    public record ModalidadePublicaResposta(UUID id, String nome, String tipo, BigDecimal preco,
+                                            DisponibilidadeModalidade disponibilidade) {
     }
 }

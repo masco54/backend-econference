@@ -2,10 +2,12 @@ package com.econference.evento.aplicacao.servico;
 
 import com.econference.evento.aplicacao.porta.entrada.CasoUsoConteudoSitePublico;
 import com.econference.evento.aplicacao.porta.saida.PortaRepositorioEvento;
+import com.econference.evento.aplicacao.porta.saida.PortaRepositorioModalidade;
 import com.econference.evento.aplicacao.porta.saida.PortaRepositorioNoticia;
 import com.econference.evento.aplicacao.porta.saida.PortaRepositorioPagina;
 import com.econference.evento.dominio.EnderecoSite;
 import com.econference.evento.dominio.Evento;
+import com.econference.evento.dominio.ModalidadeInscricao;
 import com.econference.evento.dominio.Noticia;
 import com.econference.evento.dominio.Pagina;
 import com.econference.evento.dominio.PaginaNoticias;
@@ -16,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -27,6 +30,7 @@ public class ServicoConteudoSitePublico implements CasoUsoConteudoSitePublico {
     private final PortaRepositorioEvento repositorioEvento;
     private final PortaRepositorioNoticia repositorioNoticia;
     private final PortaRepositorioPagina repositorioPagina;
+    private final PortaRepositorioModalidade repositorioModalidade;
 
     @Override
     @Transactional(readOnly = true)
@@ -52,6 +56,13 @@ public class ServicoConteudoSitePublico implements CasoUsoConteudoSitePublico {
         return repositorioPagina.buscarPublicadaPorEndereco(evento.getId(),
                         EnderecoSite.normalizar(paginaEndereco))
                 .orElseThrow(() -> new RecursoNaoEncontradoExcecao("Pagina", paginaEndereco));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ModalidadeInscricao> listarModalidades(String enderecoInformado) {
+        Evento evento = resolverEvento(enderecoInformado);
+        return repositorioModalidade.listarAtivasDoEvento(evento.getId());
     }
 
     private Evento resolverEvento(String enderecoInformado) {
