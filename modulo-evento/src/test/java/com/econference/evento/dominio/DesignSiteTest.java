@@ -38,9 +38,32 @@ class DesignSiteTest {
                 .isInstanceOf(ErroRequisicaoExcecao.class);
     }
 
+    @Test
+    void assumeTemplateModernoQuandoAusente() {
+        DesignSite design = DesignSite.de("#FF0000", "#00FF00", "#111111", "#FAFAFA",
+                UUID.randomUUID(), 50, 50, true, true, true, true, null);
+
+        assertThat(design.getTemplate()).isEqualTo("MODERNO");
+    }
+
+    @Test
+    void normalizaTemplateParaMaiusculas() {
+        DesignSite design = DesignSite.de("#FF0000", "#00FF00", "#111111", "#FAFAFA",
+                UUID.randomUUID(), 50, 50, true, true, true, true, "moderno");
+
+        assertThat(design.getTemplate()).isEqualTo("MODERNO");
+    }
+
+    @Test
+    void recusaTemplateDiferenteDeModerno() {
+        assertThatThrownBy(() -> DesignSite.de("#FF0000", "#00FF00", "#111111", "#FAFAFA",
+                UUID.randomUUID(), 50, 50, true, true, true, true, "CLASSICO"))
+                .isInstanceOf(ErroRequisicaoExcecao.class);
+    }
+
     private static DesignSite de(String primaria, String secundaria, String texto, String fundo,
                                  Integer focoX, Integer focoY) {
         return DesignSite.de(primaria, secundaria, texto, fundo, UUID.randomUUID(), focoX, focoY,
-                true, true, true, true);
+                true, true, true, true, null);
     }
 }

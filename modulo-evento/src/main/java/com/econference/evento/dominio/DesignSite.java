@@ -17,6 +17,7 @@ import java.util.regex.Pattern;
 public class DesignSite {
 
     static final int FOCO_PADRAO = 50;
+    static final String TEMPLATE_MODERNO = "MODERNO";
     private static final Pattern COR_HEX = Pattern.compile("^#[0-9A-Fa-f]{6}$");
 
     @Column(name = "design_cor_primaria", nullable = false, length = 7)
@@ -52,6 +53,9 @@ public class DesignSite {
     @Column(name = "design_mostrar_paginas", nullable = false)
     private boolean mostrarPaginas;
 
+    @Column(name = "design_template", nullable = false, length = 20)
+    private String template;
+
     /** Design inicial de todo evento novo: template moderno com as cinco seções ativas. */
     public static DesignSite padrao() {
         DesignSite design = new DesignSite();
@@ -65,14 +69,15 @@ public class DesignSite {
         design.mostrarBotaoInscricao = true;
         design.mostrarNoticias = true;
         design.mostrarPaginas = true;
+        design.template = TEMPLATE_MODERNO;
         return design;
     }
 
-    /** Valida e monta um design informado pelo organizador (SPEC-RN-35). */
+    /** Valida e monta um design informado pelo organizador (SPEC-RN-35, SPEC-RN-36). */
     public static DesignSite de(String corPrimaria, String corSecundaria, String corTexto, String corFundo,
                                 UUID bannerImagemId, Integer bannerFocoX, Integer bannerFocoY,
                                 boolean mostrarSobre, boolean mostrarBotaoInscricao,
-                                boolean mostrarNoticias, boolean mostrarPaginas) {
+                                boolean mostrarNoticias, boolean mostrarPaginas, String template) {
         DesignSite design = new DesignSite();
         design.corPrimaria = validarCor(corPrimaria);
         design.corSecundaria = validarCor(corSecundaria);
@@ -85,6 +90,7 @@ public class DesignSite {
         design.mostrarBotaoInscricao = mostrarBotaoInscricao;
         design.mostrarNoticias = mostrarNoticias;
         design.mostrarPaginas = mostrarPaginas;
+        design.template = validarTemplate(template);
         return design;
     }
 
@@ -102,5 +108,17 @@ public class DesignSite {
                     "O ponto focal do banner deve estar entre 0 e 100", null);
         }
         return foco;
+    }
+
+    /** Ausente assume o template padrão; presente e diferente de MODERNO é recusado (SPEC-RN-36). */
+    private static String validarTemplate(String template) {
+        if (template == null || template.isBlank()) {
+            return TEMPLATE_MODERNO;
+        }
+        if (!TEMPLATE_MODERNO.equalsIgnoreCase(template.trim())) {
+            throw new ErroRequisicaoExcecao("ERRO_VALIDACAO",
+                    "O template deve ser " + TEMPLATE_MODERNO, null);
+        }
+        return TEMPLATE_MODERNO;
     }
 }

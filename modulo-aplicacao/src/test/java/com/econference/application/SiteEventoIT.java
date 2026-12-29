@@ -176,7 +176,8 @@ class SiteEventoIT {
                 .andExpect(jsonPath("$.corPrimaria").value("#1D4ED8"))
                 .andExpect(jsonPath("$.bannerUrl").doesNotExist())
                 .andExpect(jsonPath("$.secoes.sobre").value(true))
-                .andExpect(jsonPath("$.secoes.paginas").value(true));
+                .andExpect(jsonPath("$.secoes.paginas").value(true))
+                .andExpect(jsonPath("$.template").value("MODERNO"));
     }
 
     @Test
@@ -196,14 +197,28 @@ class SiteEventoIT {
                         + "\"secoes\":{\"sobre\":false,\"botaoInscricao\":true,\"noticias\":true,\"paginas\":false}}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.corPrimaria").value("#FF0000"))
-                .andExpect(jsonPath("$.secoes.sobre").value(false));
+                .andExpect(jsonPath("$.secoes.sobre").value(false))
+                .andExpect(jsonPath("$.template").value("MODERNO"));
 
         mockMvc.perform(get("/api/v1/site/" + endereco))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.design.corPrimaria").value("#FF0000"))
                 .andExpect(jsonPath("$.design.bannerFocoY").value(90))
                 .andExpect(jsonPath("$.design.secoes.sobre").value(false))
-                .andExpect(jsonPath("$.design.secoes.paginas").value(false));
+                .andExpect(jsonPath("$.design.secoes.paginas").value(false))
+                .andExpect(jsonPath("$.design.template").value("MODERNO"));
+    }
+
+    @Test
+    void designRecusaTemplateDiferenteDeModerno() throws Exception {
+        Cookie organizador = organizador();
+        String eventoId = criarEvento(organizador);
+
+        definirDesign(eventoId, organizador, obterCsrf(),
+                "{\"corPrimaria\":\"#1D4ED8\",\"corSecundaria\":\"#0F766E\",\"corTexto\":\"#1F2937\","
+                        + "\"corFundo\":\"#FFFFFF\",\"bannerFocoX\":50,\"bannerFocoY\":50,\"template\":\"CLASSICO\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codigo").value("ERRO_VALIDACAO"));
     }
 
     @Test

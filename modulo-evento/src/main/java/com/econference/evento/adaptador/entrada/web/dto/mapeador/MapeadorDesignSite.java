@@ -29,7 +29,8 @@ public class MapeadorDesignSite {
                         design.isMostrarSobre(),
                         design.isMostrarBotaoInscricao(),
                         design.isMostrarNoticias(),
-                        design.isMostrarPaginas()));
+                        design.isMostrarPaginas()),
+                design.getTemplate());
     }
 
     public DesignSite paraDominio(RequisicaoDesignSite requisicao) {
@@ -47,6 +48,7 @@ public class MapeadorDesignSite {
                 secoes.sobre(),
                 secoes.botaoInscricao(),
                 secoes.noticias(),
-                secoes.paginas());
+                secoes.paginas(),
+                requisicao.template());
     }
 }

@@ -72,6 +72,7 @@
 | SPEC-RF-24 | A criação rápida de evento exige nome e sobrenome do organizador e os grava na conta | PRD-ESC-17, D20 | Must |
 | SPEC-RF-25 | Evento publicado antes desta entrega preenche endereço do site e período de inscrição uma única vez | PRD-ESC-18, D23, REF-RN-55 | Must |
 | SPEC-RF-26 | Organizador configura o design do site público (cores primária, secundária, texto e fundo; banner com foco; seções hero, sobre, botão de inscrição, notícias e páginas ligáveis) | PRD-ESC-18 | Must |
+| SPEC-RF-27 | O design do site do evento tem um campo `template`, fixo em `MODERNO` por enquanto; o campo existe para suportar outros templates no futuro sem nova migração | Pedido do organizador (remodelar construtor, front) | Must |
 
 ---
 
@@ -114,6 +115,7 @@
 | SPEC-RN-33 | O período só é salvo se o evento tiver data de início | SPEC-API-09, 10 | REF-RN-54, D25 |
 | SPEC-RN-34 | A imagem de capa pode ser trocada, nunca removida: `capaImagemId` nulo ou omitido na edição mantém a capa atual | SPEC-API-17, 24 | D26 |
 | SPEC-RN-35 | Cores do design em `#RRGGBB` (validadas no domínio) e foco do banner de 0 a 100; banner de design de até 5 MB e do mesmo evento; edição do design bloqueada só em evento encerrado | SPEC-RF-26, SPEC-API-50 | D26 |
+| SPEC-RN-36 | `template` ausente no `PUT` assume `MODERNO`; presente e diferente de `MODERNO` (sem diferenciar maiúsculas) é recusado com `400 ERRO_VALIDACAO`. Todo evento novo nasce com `MODERNO` | SPEC-RF-27, SPEC-API-51 | — |
 
 Substituem em SPEC-EVT-BE-001: SPEC-RN-09 (só o dono), SPEC-RN-10 (somente leitura total do encerrado, para notícias, páginas e revogação), SPEC-RN-13 (modalidades após publicar), SPEC-RN-03 (dois itens novos no checklist) e SPEC-RF-01/SPEC-QA-12 (nome e sobrenome passam a ser coletados na criação rápida; o checklist não ganha `NOME_ORGANIZADOR`, como no código atual).
 
@@ -302,6 +304,7 @@ Schema `evento`. Instantes em `TIMESTAMP WITH TIME ZONE`. Novas entidades herdam
 | SPEC-DAD-10 | `imagens_site` | nova | `evento_id` FK CASCADE; `arquivo VARCHAR(100)`; `tipo_midia VARCHAR(20)`; `tamanho BIGINT`; `criado_por` UUID | V2 |
 | SPEC-DAD-11 | `auditoria_equipe` | nova (sem `EntidadeBase`) | `id`; `evento_id`, `convite_id`, `ator_usuario_id` UUID **sem FK** (sobrevive à exclusão); `acao` (`CONVIDADO`, `REENVIADO`, `ACEITO`, `REVOGADO`); `email_alvo`; `ocorrido_em`. Só inserção | V2 |
 | SPEC-DAD-12 | `evento.eventos` | colunas `design_*` | `design_cor_primaria`, `design_cor_secundaria`, `design_cor_texto`, `design_cor_fundo` VARCHAR(7) com padrão; `design_banner_imagem_id` UUID com FK para `imagens_site` (`ON DELETE SET NULL`); `design_banner_foco_x/y` INTEGER 0–100; quatro `design_mostrar_*` BOOLEAN. Uma instrução `ALTER` por coluna (compatível com H2 e PostgreSQL) | V5 |
+| SPEC-DAD-13 | `evento.eventos` | coluna `design_template` | `design_template VARCHAR(20) NOT NULL DEFAULT 'MODERNO'`; `CHECK (design_template IN ('MODERNO'))`, ampliável em migração futura quando houver mais templates | V6 |
 
 Relacionamentos: `eventos` 1—N convites, inscrições, notícias, páginas e imagens; 1—0..1 reserva de endereço; `modalidades_inscricao` 1—N inscrições (modalidade não é excluída). Sem backfill: eventos já publicados ficam sem endereço e sem período até o preenchimento único (SPEC-DEC-16). A criação rápida usa as colunas `primeiro_nome` e `sobrenome` já existentes; contas antigas sem nome não são alteradas.
 
@@ -373,6 +376,7 @@ Relacionamentos: `eventos` 1—N convites, inscrições, notícias, páginas e i
 | SPEC-API-48 | REST Organizador | `GET /eventos/{eventoId}/previa/modalidades` | — | como API-43 | — |
 | SPEC-API-49 | REST alterado (Público, CSRF) | `POST /eventos/criacao-rapida` | **novos, obrigatórios:** `primeiroNome`, `sobrenome` (2–50, não vazios); inalterados: `nomeEvento`, `email`, `senha`, `tipoEvento` | `201` como hoje; `usuario.primeiroNome` e `usuario.sobrenome` passam a vir preenchidos | `400 ERRO_VALIDACAO` (`detalhes.primeiroNome`, `detalhes.sobrenome`); demais como hoje (`409 EMAIL_JA_CADASTRADO`, `429`) |
 | SPEC-API-50 | REST novo (Organizador, CSRF) | `GET` e `PUT /eventos/{id}/site/design`; `GET /site/{endereco}` ganha `design` | `PUT`: `corPrimaria`, `corSecundaria`, `corTexto`, `corFundo`, `bannerImagemId` (nulo remove), `bannerFocoX/Y`, `secoes` (quatro booleanos) | `200` com a configuração e `bannerUrl` | `400 ERRO_VALIDACAO` (cor, foco, banner); `403` sem permissão; `404` sem evento |
+| SPEC-API-51 | REST alterado (Organizador, CSRF) | `GET`, `PUT /eventos/{id}/site/design` e `GET /site/{endereco}` ganham `template` | `PUT`: `template?` (ausente assume `MODERNO`) | `200` com `template` na configuração e no site público | `400 ERRO_VALIDACAO` (`template` diferente de `MODERNO`) |
 
 A prévia mostra só conteúdo `PUBLICADA`, como o site ficará (REF-RN-43). O envio pela prévia não existe (não há `POST`).
 
@@ -548,6 +552,7 @@ Dados pessoais tratados: nome, sobrenome, e-mail, modalidade e aceite do partici
 | SPEC-TST-14 | SPEC-DEC-06 (e 16) | Integração concorrente (PostgreSQL) | Escrita atrasada no evento não reverte `ENCERRADO`; duas gravações únicas simultâneas em publicado: só uma vence; aceite de convite concorrente com encerramento não deixa vínculo aceito após encerrar |
 | SPEC-TST-15 | SPEC-RF-24; RN-30; API-49 | Integração | `201` grava nome e sobrenome e os devolve em `usuario`; ausente, vazio ou fora de 2–50: `400` com o campo em `detalhes`, sem conta nem evento; publicação sem item novo de nome |
 | SPEC-TST-16 | SPEC-RF-26; RN-35; API-50 | Unitário e integração | Cor fora de `#RRGGBB` e foco fora de 0–100 rejeitados; banner de outro evento ou acima de 5 MB: `400`; `design` gravado aparece no site público; padrão sem banner |
+| SPEC-TST-17 | SPEC-RF-27; RN-36; API-51 | Unitário e integração | `template` ausente assume `MODERNO` e é normalizado para maiúsculas; diferente de `MODERNO`: `400 ERRO_VALIDACAO`; padrão de evento novo e site público devolvem `MODERNO` |
 
 Os testes existentes de publicação (`EventoControladorIT`, `ChecklistPublicacaoTest`, `ServicoChecklistPublicacaoTest`) precisam informar endereço e período, e `CriacaoRapidaControladorIT`, nome e sobrenome. Os `*IT` exigem Docker.
 

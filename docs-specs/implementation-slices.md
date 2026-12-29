@@ -83,7 +83,8 @@ Ordem cronológica: a numérica, exceto a S37, executada antes da S36. Só as de
 | S34 | Lista de inscritos | S29 | — |
 | S35 | CSV | S34 | — |
 | S37 | Nome e sobrenome na criação rápida | S00 | QA-16 |
-| S36 | Fechamento e regressão | S01 a S35, S37 | — |
+| S39 | Campo template no design do site | S38 | — |
+| S36 | Fechamento e regressão | S01 a S35, S37, S39 | — |
 
 ### 3.1 SPEC-API → slice
 
@@ -640,6 +641,20 @@ Ordem cronológica: a numérica, exceto a S37, executada antes da S36. Só as de
 - **Validações:** C1–C4; unitário (`DesignSiteTest`); IT (`SiteEventoIT`), que exige Testcontainers ou Docker.
 - **Arquivos candidatos:** `V5__site_design.sql`; `[EV]\dominio\DesignSite.java`, `Evento.java`; `[EV]\aplicacao\servico\ServicoSiteEvento.java`; `[EV]\adaptador\entrada\web\ControladorSiteEvento.java`, `dto\mapeador\MapeadorDesignSite.java`, `MapeadorSitePublico.java`; `[IT]\SiteEventoIT.java`.
 - **Rollback:** reverter o commit. A V5 só pode ser revertida por migration nova se já tiver sido aplicada.
+
+### S39 - Campo template no design do site
+
+- **Objetivo:** acrescentar `template` ao design do site, fixo em `MODERNO` por enquanto, preparando o contrato para múltiplos templates no futuro sem nova migração de estrutura.
+- **Dependências:** S38 (design do site). Executar antes da S36.
+- **Source IDs:** `SPEC:` SPEC-RF-27, SPEC-RN-36, SPEC-API-51, SPEC-DAD-13, SPEC-TST-17.
+- **Acceptance Criteria:**
+  - [ ] Nova coluna `design_template` (migration V6, não altera a V5 já aplicada)
+  - [ ] `template` ausente no `PUT` assume `MODERNO`; presente e diferente (sem diferenciar maiúsculas) é recusado com `400 ERRO_VALIDACAO`
+  - [ ] Todo evento novo nasce com `template = MODERNO`
+  - [ ] `GET /eventos/{id}/site/design`, `PUT` e `GET /site/{endereco}` devolvem `template`
+- **Validações:** C1–C4; unitário (`DesignSiteTest`); IT (`SiteEventoIT`), que exige Testcontainers ou Docker.
+- **Arquivos candidatos:** `V6__site_design_template.sql`; `[EV]\dominio\DesignSite.java`; `[EV]\adaptador\entrada\web\dto\requisicao\RequisicaoDesignSite.java`, `dto\resposta\DesignSiteResposta.java`, `dto\mapeador\MapeadorDesignSite.java`; `[IT]\SiteEventoIT.java`.
+- **Rollback:** reverter o commit. A V6 só pode ser revertida por migration nova se já tiver sido aplicada.
 
 ### S36 - Fechamento
 
