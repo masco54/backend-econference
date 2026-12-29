@@ -211,6 +211,40 @@ class SitePublicoIT {
                 .andExpect(jsonPath("$[1].disponibilidade").value("DISPONIVEL"));
     }
 
+    @Test
+    void previaSoEhVistaPelOrganizadorEMostraSoConteudoPublicadoEmQualquerStatus() throws Exception {
+        Cookie organizador = organizador();
+        String eventoId = criarEvento(organizador);
+        String paginaPublicada = criarPagina(eventoId, organizador, "Sobre");
+        publicarPagina(eventoId, organizador, paginaPublicada);
+        criarPagina(eventoId, organizador, "Rascunho");
+        String noticiaRascunho = criarNoticia(eventoId, organizador, "Rascunho");
+        criarModalidade(eventoId, organizador,
+                "{\"nome\":\"Gratuita\",\"tipo\":\"GRATUITA\",\"quantidade\":5,\"ordem\":1,\"ativa\":true}");
+
+        mockMvc.perform(get("/api/v1/eventos/" + eventoId + "/previa").cookie(organizador))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enderecoSite").value((Object) null))
+                .andExpect(jsonPath("$.statusEvento").value("RASCUNHO"))
+                .andExpect(jsonPath("$.paginas.length()").value(1))
+                .andExpect(jsonPath("$.paginas[0].endereco").value("sobre"));
+        mockMvc.perform(get("/api/v1/eventos/" + eventoId + "/previa/paginas/sobre").cookie(organizador))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/eventos/" + eventoId + "/previa/paginas/rascunho").cookie(organizador))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/eventos/" + eventoId + "/previa/noticias/" + noticiaRascunho)
+                        .cookie(organizador))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/eventos/" + eventoId + "/previa/modalidades").cookie(organizador))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].disponibilidade").value("DISPONIVEL"));
+
+        Cookie naoMembro = organizador();
+        mockMvc.perform(get("/api/v1/eventos/" + eventoId + "/previa").cookie(naoMembro))
+                .andExpect(status().isNotFound());
+    }
+
     private void criarModalidade(String eventoId, Cookie organizador, String corpo) throws Exception {
         Csrf csrf = obterCsrf();
         mockMvc.perform(post("/api/v1/eventos/" + eventoId + "/modalidades")
