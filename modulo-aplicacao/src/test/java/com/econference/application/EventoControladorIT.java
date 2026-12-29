@@ -15,11 +15,18 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -585,6 +592,58 @@ class EventoControladorIT {
     }
 
     @Test
+    void publicacoesParalelasDoMesmoEndereco_umPublicaOutroRecebe409EPermaneceRascunho() throws Exception {
+        Cookie organizador = usuarioComPapel("ORGANIZADOR");
+        String primeiro = prepararEventoCompleto(organizador);
+        String segundo = prepararEventoCompleto(organizador);
+        var csrf = obterCsrf();
+        String endereco = "corrida-" + UUID.randomUUID();
+        for (String id : List.of(primeiro, segundo)) {
+            mockMvc.perform(put("/api/v1/eventos/" + id + "/site")
+                            .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), organizador)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"enderecoSite\":\"" + endereco + "\"}"))
+                    .andExpect(status().isOk());
+        }
+
+        CountDownLatch largada = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            List<Future<MvcResult>> futuros = new ArrayList<>();
+            for (String id : List.of(primeiro, segundo)) {
+                futuros.add(executor.submit(() -> {
+                    largada.await();
+                    return mockMvc.perform(post("/api/v1/eventos/" + id + "/publicacao")
+                                    .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), organizador))
+                            .andReturn();
+                }));
+            }
+            largada.countDown();
+            List<Integer> statuses = new ArrayList<>();
+            for (Future<MvcResult> futuro : futuros) {
+                MvcResult resultado = futuro.get(60, TimeUnit.SECONDS);
+                statuses.add(resultado.getResponse().getStatus());
+                if (resultado.getResponse().getStatus() == 409) {
+                    String codigo = JsonPath.read(resultado.getResponse().getContentAsString(), "$.codigo");
+                    assertThat(codigo).isIn("ENDERECO_INDISPONIVEL", "CHECKLIST_INCOMPLETO");
+                }
+            }
+            assertThat(statuses).containsExactlyInAnyOrder(200, 409);
+        } finally {
+            executor.shutdownNow();
+        }
+
+        Integer publicados = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM evento.eventos WHERE id IN (?, ?) AND status = 'PUBLICADO'",
+                Integer.class, UUID.fromString(primeiro), UUID.fromString(segundo));
+        Integer rascunhos = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM evento.eventos WHERE id IN (?, ?) AND status = 'RASCUNHO'",
+                Integer.class, UUID.fromString(primeiro), UUID.fromString(segundo));
+        assertThat(publicados).isEqualTo(1);
+        assertThat(rascunhos).isEqualTo(1);
+    }
+
+    @Test
     void publicar_comEmailNaoVerificado_retorna409ComEmailVerificadoPendente() throws Exception {
         Cookie organizador = usuarioComPapel("ORGANIZADOR");
         String eventoId = prepararEventoCompleto(organizador);
@@ -778,6 +837,16 @@ class EventoControladorIT {
                         .content("{\"nome\":\"Congresso Completo\",\"titulo\":\"Congresso Completo\",\"tipo\":\"WORKSHOP\","
                                 + "\"formato\":\"ONLINE\",\"tema\":\"Tema do evento\","
                                 + "\"dataInicio\":\"2030-06-01T10:00:00Z\",\"dataTermino\":\"2030-06-02T10:00:00Z\"}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(put("/api/v1/eventos/" + eventoId + "/site")
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), organizador)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"enderecoSite\":\"completo-" + eventoId + "\"}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(put("/api/v1/eventos/" + eventoId + "/periodo-inscricao")
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), organizador)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"inicio\":\"2029-01-10T00:00:00Z\",\"termino\":\"2029-05-20T00:00:00Z\"}"))
                 .andExpect(status().isOk());
         mockMvc.perform(multipart("/api/v1/eventos/" + eventoId + "/logo")
                         .file(new MockMultipartFile("arquivo", "logo.png", "image/png", imagem(PNG, 2048)))

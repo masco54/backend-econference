@@ -50,6 +50,9 @@ class ServicoChecklistPublicacaoTest {
         evento.setLogoCaminho("logo.png");
         evento.setDataInicioUtc(Instant.parse("2026-06-20T12:00:00Z"));
         evento.setDataTerminoUtc(Instant.parse("2026-06-21T12:00:00Z"));
+        evento.setInscricaoInicioUtc(Instant.parse("2026-06-01T12:00:00Z"));
+        evento.setInscricaoTerminoUtc(Instant.parse("2026-06-15T12:00:00Z"));
+        evento.setEnderecoSite("congresso-2026");
         doReturn(eventoId).when(evento).getId();
         ModalidadeInscricao modalidade = mock(ModalidadeInscricao.class);
         when(modalidade.isAtiva()).thenReturn(true);
@@ -69,6 +72,33 @@ class ServicoChecklistPublicacaoTest {
         servico.publicar(eventoId);
 
         verify(repositorioEvento).publicarSeRascunho(eventoId, AGORA);
+        verify(repositorioEvento).reservarEndereco(eventoId, "congresso-2026");
+    }
+
+    @Test
+    void enderecoJaPublicadoPorOutroEventoImpedePublicacao() {
+        when(identidadeUsuario.findById(organizadorId))
+                .thenReturn(Optional.of(new IdentidadeUsuario(organizadorId, null, null, null, true, Set.of())));
+        when(repositorioEvento.buscarEventoComEnderecoPublicado("congresso-2026"))
+                .thenReturn(Optional.of(UUID.randomUUID()));
+
+        assertThat(servico.consultarChecklist(eventoId).pendentes())
+                .extracting(item -> item.codigo())
+                .containsExactly("ENDERECO_SITE");
+        assertThatThrownBy(() -> servico.publicar(eventoId)).isInstanceOf(ConflitoNegocioExcecao.class);
+        verify(repositorioEvento, never()).publicarSeRascunho(any(), any());
+    }
+
+    @Test
+    void reservaDuplicadaNaoConcluiPublicacao() {
+        when(identidadeUsuario.findById(organizadorId))
+                .thenReturn(Optional.of(new IdentidadeUsuario(organizadorId, null, null, null, true, Set.of())));
+        doThrow(new ConflitoNegocioExcecao("ENDERECO_INDISPONIVEL", "Endereço já ocupado"))
+                .when(repositorioEvento).reservarEndereco(eventoId, "congresso-2026");
+
+        assertThatThrownBy(() -> servico.publicar(eventoId))
+                .isInstanceOf(ConflitoNegocioExcecao.class)
+                .extracting("codigo").isEqualTo("ENDERECO_INDISPONIVEL");
     }
 
     @Test

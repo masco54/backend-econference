@@ -14,7 +14,8 @@ public record ChecklistPublicacao(List<Item> itens) {
     }
 
     public static ChecklistPublicacao calcular(Evento evento, boolean emailVerificado,
-                                               boolean possuiModalidadeAtiva, Instant agora) {
+                                               boolean possuiModalidadeAtiva, boolean enderecoLivre,
+                                               Instant agora) {
         boolean presencialOuHibrido = evento.getFormato() == FormatoEvento.PRESENCIAL
                 || evento.getFormato() == FormatoEvento.HIBRIDO;
 
@@ -33,6 +34,9 @@ public record ChecklistPublicacao(List<Item> itens) {
         }
         itens.add(item("FORMATO", evento.getFormato() != null, "Escolha o formato do evento"));
         itens.add(item("MODALIDADE_ATIVA", possuiModalidadeAtiva, "Cadastre ao menos uma modalidade ativa"));
+        itens.add(item("ENDERECO_SITE", enderecoLivre, "Informe um endereço do site válido e disponível"));
+        itens.add(item("PERIODO_INSCRICAO", periodoValido(evento, agora),
+                "Informe o período de inscrição, com término futuro e dentro da data do evento"));
         itens.add(item("EMAIL_VERIFICADO", emailVerificado, "Verifique o e-mail do organizador"));
         return new ChecklistPublicacao(List.copyOf(itens));
     }
@@ -59,6 +63,23 @@ public record ChecklistPublicacao(List<Item> itens) {
 
     private static boolean dataTerminoValida(Instant inicio, Instant termino, Instant agora) {
         return termino != null && termino.isAfter(agora) && inicio != null && termino.isAfter(inicio);
+    }
+
+    /** SPEC-RN-13: início e término gravados, encerramento efetivo no futuro e SPEC-RN-10 e 11 atendidas. */
+    private static boolean periodoValido(Evento evento, Instant agora) {
+        PeriodoInscricao periodo = evento.periodoInscricao();
+        Instant inicioEvento = evento.getDataInicioUtc();
+        if (periodo.inicio() == null || periodo.termino() == null || inicioEvento == null) {
+            return false;
+        }
+        if (!periodo.termino().isAfter(periodo.inicio()) || periodo.termino().isAfter(inicioEvento)) {
+            return false;
+        }
+        if (periodo.prorrogacao() != null
+                && (!periodo.prorrogacao().isAfter(periodo.termino()) || periodo.prorrogacao().isAfter(inicioEvento))) {
+            return false;
+        }
+        return periodo.encerramentoEfetivo().isAfter(agora);
     }
 
     private static boolean preenchido(String valor) {

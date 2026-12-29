@@ -5,6 +5,7 @@ import com.econference.evento.aplicacao.porta.entrada.CasoUsoPublicarEvento;
 import com.econference.evento.aplicacao.porta.saida.PortaRepositorioEvento;
 import com.econference.evento.aplicacao.porta.saida.PortaRepositorioModalidade;
 import com.econference.evento.dominio.ChecklistPublicacao;
+import com.econference.evento.dominio.EnderecoSite;
 import com.econference.evento.dominio.Evento;
 import com.econference.utilitario.contrato.PortaIdentidadeUsuario;
 import com.econference.utilitario.contrato.PortaIdentidadeUsuario.IdentidadeUsuario;
@@ -57,6 +58,7 @@ public class ServicoChecklistPublicacao implements CasoUsoConsultarChecklistPubl
             throw new ConflitoNegocioExcecao("TRANSICAO_INVALIDA",
                     "Somente evento em rascunho pode ser publicado");
         }
+        repositorioEvento.reservarEndereco(eventoId, evento.getEnderecoSite());
         log.info("evento.publicado eventoId={} instante={}", eventoId, agora);
         return repositorioEvento.buscarPorId(eventoId)
                 .orElseThrow(() -> new RecursoNaoEncontradoExcecao("Evento", eventoId));
@@ -67,7 +69,17 @@ public class ServicoChecklistPublicacao implements CasoUsoConsultarChecklistPubl
                 .orElseThrow(() -> new RecursoNaoEncontradoExcecao("Organizador", evento.getOrganizadorId()));
         boolean possuiModalidadeAtiva = repositorioModalidade.listarDoEvento(evento.getId()).stream()
                 .anyMatch(modalidade -> modalidade.isAtiva());
-        return ChecklistPublicacao.calcular(evento, organizador.emailVerificado(), possuiModalidadeAtiva, agora);
+        return ChecklistPublicacao.calcular(evento, organizador.emailVerificado(), possuiModalidadeAtiva,
+                enderecoLivre(evento), agora);
+    }
+
+    private boolean enderecoLivre(Evento evento) {
+        String endereco = evento.getEnderecoSite();
+        return endereco != null
+                && EnderecoSite.motivoRecusa(endereco) == null
+                && repositorioEvento.buscarEventoComEnderecoPublicado(endereco)
+                        .filter(dono -> !dono.equals(evento.getId()))
+                        .isEmpty();
     }
 
 }

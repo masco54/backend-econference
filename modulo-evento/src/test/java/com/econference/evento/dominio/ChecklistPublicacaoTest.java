@@ -55,8 +55,36 @@ class ChecklistPublicacaoTest {
                 .containsExactly("EMAIL_VERIFICADO");
     }
 
+    @Test
+    void enderecoIndisponivelOuAusenteReprovaEnderecoSite() {
+        Evento evento = eventoCompleto(FormatoEvento.ONLINE);
+
+        assertThat(pendentes(ChecklistPublicacao.calcular(evento, true, true, false, AGORA)))
+                .containsExactly("ENDERECO_SITE");
+        assertThat(pendentes(calcular(evento, true, true))).doesNotContain("ENDERECO_SITE");
+    }
+
+    @Test
+    void periodoSemTerminoFuturoOuAposDataInicioReprovaPeriodo() {
+        Evento semPeriodo = eventoCompleto(FormatoEvento.ONLINE);
+        semPeriodo.setInscricaoInicioUtc(null);
+
+        Evento terminoAposInicioEvento = eventoCompleto(FormatoEvento.ONLINE);
+        terminoAposInicioEvento.setInscricaoTerminoUtc(Instant.parse("2026-06-25T12:00:00Z"));
+
+        Evento terminoPassado = eventoCompleto(FormatoEvento.ONLINE);
+        terminoPassado.setInscricaoTerminoUtc(Instant.parse("2026-06-09T12:00:00Z"));
+        terminoPassado.setInscricaoInicioUtc(Instant.parse("2026-06-01T12:00:00Z"));
+
+        assertThat(pendentes(calcular(semPeriodo, true, true))).contains("PERIODO_INSCRICAO");
+        assertThat(pendentes(calcular(terminoAposInicioEvento, true, true))).contains("PERIODO_INSCRICAO");
+        assertThat(pendentes(calcular(terminoPassado, true, true))).contains("PERIODO_INSCRICAO");
+        assertThat(pendentes(calcular(eventoCompleto(FormatoEvento.ONLINE), true, true)))
+                .doesNotContain("PERIODO_INSCRICAO");
+    }
+
     private static ChecklistPublicacao calcular(Evento evento, boolean emailVerificado, boolean modalidadeAtiva) {
-        return ChecklistPublicacao.calcular(evento, emailVerificado, modalidadeAtiva, AGORA);
+        return ChecklistPublicacao.calcular(evento, emailVerificado, modalidadeAtiva, true, AGORA);
     }
 
     private static List<String> codigos(ChecklistPublicacao checklist) {
@@ -76,6 +104,9 @@ class ChecklistPublicacaoTest {
         evento.setDataTerminoUtc(Instant.parse("2026-06-21T12:00:00Z"));
         evento.setLocalNome("Centro de Convenções");
         evento.setLocalEndereco("Rua A, 1");
+        evento.setInscricaoInicioUtc(Instant.parse("2026-06-01T12:00:00Z"));
+        evento.setInscricaoTerminoUtc(Instant.parse("2026-06-15T12:00:00Z"));
+        evento.setEnderecoSite("congresso-2026");
         return evento;
     }
 }
