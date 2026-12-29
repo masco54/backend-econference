@@ -4,6 +4,7 @@ import com.econference.evento.adaptador.entrada.web.dto.mapeador.MapeadorEvento;
 import com.econference.evento.adaptador.entrada.web.dto.requisicao.RequisicaoSiteEvento;
 import com.econference.evento.adaptador.entrada.web.dto.resposta.DisponibilidadeEnderecoResposta;
 import com.econference.evento.adaptador.entrada.web.dto.resposta.EventoResposta;
+import com.econference.evento.adaptador.entrada.web.dto.resposta.SugestaoEnderecoResposta;
 import com.econference.evento.aplicacao.porta.entrada.CasoUsoSiteEvento;
 import com.econference.evento.dominio.DisponibilidadeEndereco;
 import lombok.RequiredArgsConstructor;
@@ -38,5 +39,10 @@ public class ControladorSiteEvento {
         DisponibilidadeEndereco disponibilidade = siteEvento.verificarDisponibilidade(eventoId, endereco);
         return new DisponibilidadeEnderecoResposta(
                 disponibilidade.endereco(), disponibilidade.disponivel(), disponibilidade.motivo());
+    }
+
+    @GetMapping("/endereco/sugestao")
+    public SugestaoEnderecoResposta sugerirEndereco(@PathVariable UUID eventoId) {
+        return new SugestaoEnderecoResposta(siteEvento.sugerirEndereco(eventoId));
     }
 }

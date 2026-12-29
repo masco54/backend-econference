@@ -10,4 +10,6 @@ public interface CasoUsoSiteEvento {
     Evento definirEndereco(UUID eventoId, String enderecoInformado);
 
     DisponibilidadeEndereco verificarDisponibilidade(UUID eventoId, String enderecoInformado);
+
+    String sugerirEndereco(UUID eventoId);
 }

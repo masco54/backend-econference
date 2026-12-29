@@ -47,6 +47,22 @@ public class ServicoSiteEvento implements CasoUsoSiteEvento {
         return new DisponibilidadeEndereco(endereco, motivo);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public String sugerirEndereco(UUID eventoId) {
+        Evento evento = acessoEvento.exigirOrganizador(eventoId);
+        String base = EnderecoSite.sugerirBase(evento.getNome());
+        String candidato = base;
+        for (int sufixo = 2; !disponivel(candidato, eventoId); sufixo++) {
+            candidato = EnderecoSite.comSufixo(base, sufixo);
+        }
+        return candidato;
+    }
+
+    private boolean disponivel(String endereco, UUID eventoId) {
+        return EnderecoSite.motivoRecusa(endereco) == null && !ocupadoPorOutroEvento(endereco, eventoId);
+    }
+
     private boolean ocupadoPorOutroEvento(String endereco, UUID eventoId) {
         return repositorioEvento.buscarEventoComEnderecoPublicado(endereco)
                 .filter(dono -> !dono.equals(eventoId))

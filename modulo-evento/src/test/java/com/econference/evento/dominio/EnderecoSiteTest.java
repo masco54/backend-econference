@@ -75,6 +75,22 @@ class EnderecoSiteTest {
     }
 
     @Test
+    void sugestaoBase_semAcentosHifenizadaECompletaCurta() {
+        assertThat(EnderecoSite.sugerirBase("Ação Social 2026!")).isEqualTo("acao-social-2026");
+        assertThat(EnderecoSite.sugerirBase("Ab")).isEqualTo("ab-evento");
+        assertThat(EnderecoSite.sugerirBase("!!!")).isEqualTo("evento");
+        assertThat(EnderecoSite.sugerirBase("a".repeat(80))).hasSize(60);
+    }
+
+    @Test
+    void sugestaoSufixo_respeitaLimiteDeSessentaCaracteres() {
+        assertThat(EnderecoSite.comSufixo("api", 2)).isEqualTo("api-2");
+        String sufixado = EnderecoSite.comSufixo("a".repeat(60), 3);
+        assertThat(sufixado).hasSize(60).endsWith("-3");
+        assertThat(EnderecoSite.formatoValido(sufixado)).isTrue();
+    }
+
+    @Test
     void definirEndereco_publicadoNaoAceitaNull() {
         Evento evento = rascunho();
         evento.setStatus(StatusEvento.PUBLICADO);

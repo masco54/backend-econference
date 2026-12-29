@@ -30,7 +30,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class SiteEventoIT {
 
     private static final String SENHA = "Senha@1234";
-    private static final String CORPO_EVENTO = "{\"nome\":\"Congresso Site\",\"tipo\":\"CONGRESSO\",\"formato\":\"ONLINE\"}";
 
     @Autowired
     private MockMvc mockMvc;
@@ -139,6 +138,38 @@ class SiteEventoIT {
                 .andExpect(jsonPath("$.motivo").value("FORMATO_INVALIDO"));
     }
 
+    @Test
+    void sugestaoNaoGravaERespeitaReservadoEEmUso() throws Exception {
+        Cookie organizador = organizador();
+        Csrf csrf = obterCsrf();
+        String token = UUID.randomUUID().toString().substring(0, 8);
+        String base = "sugestao-" + token;
+
+        String eventoId = criarEventoNomeado(organizador, "Sugestao " + token);
+        sugestao(eventoId, organizador)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.endereco").value(base));
+        String gravado = jdbcTemplate.queryForObject(
+                "SELECT endereco_site FROM evento.eventos WHERE id = ?", String.class, UUID.fromString(eventoId));
+        assertThat(gravado).isNull();
+
+        String outro = criarEvento(organizador);
+        publicar(outro);
+        definir(outro, organizador, csrf, "{\"enderecoSite\":\"" + base + "\"}").andExpect(status().isOk());
+        sugestao(eventoId, organizador)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.endereco").value(base + "-2"));
+
+        String reservado = criarEventoNomeado(organizador, "Login");
+        sugestao(reservado, organizador)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.endereco").value("login-2"));
+    }
+
+    private ResultActions sugestao(String eventoId, Cookie organizador) throws Exception {
+        return mockMvc.perform(get("/api/v1/eventos/" + eventoId + "/site/endereco/sugestao").cookie(organizador));
+    }
+
     private ResultActions definir(String eventoId, Cookie organizador,
                                                                        Csrf csrf, String corpo) throws Exception {
         return mockMvc.perform(put("/api/v1/eventos/" + eventoId + "/site")
@@ -181,10 +212,15 @@ class SiteEventoIT {
     }
 
     private String criarEvento(Cookie jwt) throws Exception {
+        return criarEventoNomeado(jwt, "Congresso Site");
+    }
+
+    private String criarEventoNomeado(Cookie jwt, String nome) throws Exception {
         Csrf csrf = obterCsrf();
         var resultado = mockMvc.perform(post("/api/v1/eventos")
                         .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), jwt)
-                        .contentType(MediaType.APPLICATION_JSON).content(CORPO_EVENTO))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"" + nome + "\",\"tipo\":\"CONGRESSO\",\"formato\":\"ONLINE\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
         return JsonPath.read(resultado.getResponse().getContentAsString(), "$.id");

@@ -3,6 +3,7 @@ package com.econference.evento.dominio;
 import com.econference.utilitario.excecao.ConflitoNegocioExcecao;
 import com.econference.utilitario.excecao.ErroRequisicaoExcecao;
 
+import java.text.Normalizer;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -51,6 +52,31 @@ public final class EnderecoSite {
         if (reservado(endereco)) {
             throw new ConflitoNegocioExcecao("ENDERECO_RESERVADO", "Endereço reservado pelo sistema");
         }
+    }
+
+    /** Base sugerida a partir do nome: sem acentos, minúsculas, hifenizada; completa com {@code -evento} se curta. */
+    public static String sugerirBase(String nome) {
+        String semAcento = Normalizer.normalize(nome == null ? "" : nome, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "");
+        String base = truncar(semAcento.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-")
+                .replaceAll("^-+|-+$", ""), TAMANHO_MAXIMO);
+        if (base.isEmpty()) {
+            return "evento";
+        }
+        if (base.length() < TAMANHO_MINIMO) {
+            return truncar(base + "-evento", TAMANHO_MAXIMO);
+        }
+        return base;
+    }
+
+    /** Acrescenta {@code -n} à base respeitando o limite de 60 caracteres. */
+    public static String comSufixo(String base, int numero) {
+        String sufixo = "-" + numero;
+        return truncar(base, TAMANHO_MAXIMO - sufixo.length()) + sufixo;
+    }
+
+    private static String truncar(String texto, int maximo) {
+        return texto.length() <= maximo ? texto : texto.substring(0, maximo).replaceAll("-+$", "");
     }
 
     /** Motivo de indisponibilidade de um endereço normalizado, ou {@code null} se formato e reservados passam. */
