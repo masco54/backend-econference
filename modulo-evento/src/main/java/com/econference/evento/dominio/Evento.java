@@ -90,6 +90,9 @@ public class Evento extends EntidadeBase {
     @Embedded
     private DesignSite design;
 
+    @Embedded
+    private ConteudoSite conteudo;
+
     public static Evento novoRascunho(UUID organizadorId, String nome, TipoEvento tipo, FormatoEvento formato) {
         Evento evento = new Evento();
         evento.organizadorId = organizadorId;
@@ -152,6 +155,17 @@ public class Evento extends EntidadeBase {
     public void definirDesign(DesignSite novoDesign) {
         verificarNaoEncerrado();
         this.design = novoDesign;
+    }
+
+    /** Conteúdo e contato do site seguem a mesma regra do design: editáveis até o encerramento. */
+    public void definirConteudo(ConteudoSite novoConteudo) {
+        verificarNaoEncerrado();
+        this.conteudo = novoConteudo;
+    }
+
+    /** Conteúdo gravado, ou vazio quando o evento ainda não tem nenhum. */
+    public ConteudoSite conteudoOuVazio() {
+        return conteudo == null ? ConteudoSite.vazio() : conteudo;
     }
 
     public void definirLogo(String nomeArquivo) {

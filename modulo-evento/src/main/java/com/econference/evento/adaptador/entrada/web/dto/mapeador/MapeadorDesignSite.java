@@ -1,12 +1,14 @@
 package com.econference.evento.adaptador.entrada.web.dto.mapeador;
 
 import com.econference.evento.adaptador.entrada.web.dto.requisicao.RequisicaoDesignSite;
-import com.econference.evento.adaptador.entrada.web.dto.requisicao.RequisicaoDesignSite.SecoesRequisicao;
+import com.econference.evento.adaptador.entrada.web.dto.requisicao.RequisicaoDesignSite.SecaoRequisicao;
 import com.econference.evento.adaptador.entrada.web.dto.resposta.DesignSiteResposta;
-import com.econference.evento.adaptador.entrada.web.dto.resposta.DesignSiteResposta.SecoesResposta;
+import com.econference.evento.adaptador.entrada.web.dto.resposta.DesignSiteResposta.SecaoResposta;
 import com.econference.evento.dominio.DesignSite;
+import com.econference.evento.dominio.DesignSite.Secao;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.UUID;
 
 @Component
@@ -25,18 +27,13 @@ public class MapeadorDesignSite {
                 bannerId == null ? null : CAMINHO_IMAGEM + bannerId,
                 design.getBannerFocoX(),
                 design.getBannerFocoY(),
-                new SecoesResposta(
-                        design.isMostrarSobre(),
-                        design.isMostrarBotaoInscricao(),
-                        design.isMostrarNoticias(),
-                        design.isMostrarPaginas()),
+                design.listarSecoes().stream()
+                        .map(secao -> new SecaoResposta(secao.chave(), secao.ativa(), secao.ordem()))
+                        .toList(),
                 design.getTemplate());
     }
 
     public DesignSite paraDominio(RequisicaoDesignSite requisicao) {
-        SecoesRequisicao secoes = requisicao.secoes() == null
-                ? new SecoesRequisicao(true, true, true, true)
-                : requisicao.secoes();
         return DesignSite.de(
                 requisicao.corPrimaria(),
                 requisicao.corSecundaria(),
@@ -45,10 +42,17 @@ public class MapeadorDesignSite {
                 requisicao.bannerImagemId(),
                 requisicao.bannerFocoX(),
                 requisicao.bannerFocoY(),
-                secoes.sobre(),
-                secoes.botaoInscricao(),
-                secoes.noticias(),
-                secoes.paginas(),
+                paraSecoes(requisicao.secoes()),
                 requisicao.template());
+    }
+
+    /** Sem seções informadas, todas as quatro ficam ativas na ordem padrão (SPEC-API-50). */
+    private List<Secao> paraSecoes(List<SecaoRequisicao> secoes) {
+        if (secoes == null) {
+            return DesignSite.SECOES_PADRAO;
+        }
+        return secoes.stream()
+                .map(secao -> secao == null ? null : new Secao(secao.chave(), secao.ativa(), secao.ordem()))
+                .toList();
     }
 }

@@ -175,8 +175,9 @@ class SiteEventoIT {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.corPrimaria").value("#1D4ED8"))
                 .andExpect(jsonPath("$.bannerUrl").doesNotExist())
-                .andExpect(jsonPath("$.secoes.sobre").value(true))
-                .andExpect(jsonPath("$.secoes.paginas").value(true))
+                .andExpect(jsonPath("$.secoes[?(@.chave=='sobre')].ativa").value(true))
+                .andExpect(jsonPath("$.secoes[?(@.chave=='paginas')].ativa").value(true))
+                .andExpect(jsonPath("$.secoes[?(@.chave=='sobre')].ordem").value(0))
                 .andExpect(jsonPath("$.template").value("MODERNO"));
     }
 
@@ -194,19 +195,80 @@ class SiteEventoIT {
 
         definirDesign(eventoId, organizador, csrf, "{\"corPrimaria\":\"#ff0000\",\"corSecundaria\":\"#00ff00\","
                         + "\"corTexto\":\"#111111\",\"corFundo\":\"#fafafa\",\"bannerFocoX\":10,\"bannerFocoY\":90,"
-                        + "\"secoes\":{\"sobre\":false,\"botaoInscricao\":true,\"noticias\":true,\"paginas\":false}}")
+                        + "\"secoes\":[{\"chave\":\"paginas\",\"ativa\":true,\"ordem\":0},"
+                        + "{\"chave\":\"noticias\",\"ativa\":true,\"ordem\":1},"
+                        + "{\"chave\":\"botaoInscricao\",\"ativa\":true,\"ordem\":2},"
+                        + "{\"chave\":\"sobre\",\"ativa\":false,\"ordem\":3}]}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.corPrimaria").value("#FF0000"))
-                .andExpect(jsonPath("$.secoes.sobre").value(false))
+                .andExpect(jsonPath("$.secoes[?(@.chave=='sobre')].ativa").value(false))
+                .andExpect(jsonPath("$.secoes[0].chave").value("paginas"))
                 .andExpect(jsonPath("$.template").value("MODERNO"));
 
         mockMvc.perform(get("/api/v1/site/" + endereco))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.design.corPrimaria").value("#FF0000"))
                 .andExpect(jsonPath("$.design.bannerFocoY").value(90))
-                .andExpect(jsonPath("$.design.secoes.sobre").value(false))
-                .andExpect(jsonPath("$.design.secoes.paginas").value(false))
+                .andExpect(jsonPath("$.design.secoes[0].chave").value("paginas"))
+                .andExpect(jsonPath("$.design.secoes[?(@.chave=='sobre')].ativa").value(false))
                 .andExpect(jsonPath("$.design.template").value("MODERNO"));
+    }
+
+    @Test
+    void designRecusaSecaoComOrdemRepetida() throws Exception {
+        Cookie organizador = organizador();
+        String eventoId = criarEvento(organizador);
+
+        definirDesign(eventoId, organizador, obterCsrf(),
+                "{\"corPrimaria\":\"#1D4ED8\",\"corSecundaria\":\"#0F766E\",\"corTexto\":\"#1F2937\","
+                        + "\"corFundo\":\"#FFFFFF\",\"bannerFocoX\":50,\"bannerFocoY\":50,"
+                        + "\"secoes\":[{\"chave\":\"sobre\",\"ativa\":true,\"ordem\":0},"
+                        + "{\"chave\":\"botaoInscricao\",\"ativa\":true,\"ordem\":0},"
+                        + "{\"chave\":\"noticias\",\"ativa\":true,\"ordem\":2},"
+                        + "{\"chave\":\"paginas\",\"ativa\":true,\"ordem\":3}]}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codigo").value("ERRO_VALIDACAO"));
+    }
+
+    @Test
+    void conteudoGravadoAparecePeloSitePublicoELimpaCamposEmBranco() throws Exception {
+        Cookie organizador = organizador();
+        String eventoId = criarEvento(organizador);
+        String endereco = enderecoUnico();
+        Csrf csrf = obterCsrf();
+        definir(eventoId, organizador, csrf, "{\"enderecoSite\":\"" + endereco + "\"}")
+                .andExpect(status().isOk());
+        publicar(eventoId);
+        jdbcTemplate.update("INSERT INTO evento.enderecos_publicados (endereco, evento_id) VALUES (?, ?)",
+                endereco, UUID.fromString(eventoId));
+
+        mockMvc.perform(put("/api/v1/eventos/" + eventoId + "/site/conteudo")
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), organizador)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"headline\":\"  Encontro  \",\"subheadline\":\"   \","
+                                + "\"contatoEmail\":\"contato@exemplo.com\",\"contatoTelefone\":\"\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.headline").value("Encontro"))
+                .andExpect(jsonPath("$.subheadline").doesNotExist());
+
+        mockMvc.perform(get("/api/v1/site/" + endereco))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conteudo.headline").value("Encontro"))
+                .andExpect(jsonPath("$.conteudo.contatoEmail").value("contato@exemplo.com"));
+    }
+
+    @Test
+    void conteudoRecusaEmailInvalido() throws Exception {
+        Cookie organizador = organizador();
+        String eventoId = criarEvento(organizador);
+        Csrf csrf = obterCsrf();
+
+        mockMvc.perform(put("/api/v1/eventos/" + eventoId + "/site/conteudo")
+                        .header("X-XSRF-TOKEN", csrf.token()).cookie(csrf.cookie(), organizador)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"contatoEmail\":\"nao-e-email\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codigo").value("ERRO_VALIDACAO"));
     }
 
     @Test

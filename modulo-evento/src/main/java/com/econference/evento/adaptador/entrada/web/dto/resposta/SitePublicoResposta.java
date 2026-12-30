@@ -21,7 +21,8 @@ public record SitePublicoResposta(
         String logoUrl,
         InscricaoResposta inscricao,
         List<PaginaMenuResposta> paginas,
-        DesignSiteResposta design) {
+        DesignSiteResposta design,
+        ConteudoSiteResposta conteudo) {
 
     public record InscricaoResposta(
             String situacao,

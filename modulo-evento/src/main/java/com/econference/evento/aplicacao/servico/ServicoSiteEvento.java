@@ -3,6 +3,7 @@ package com.econference.evento.aplicacao.servico;
 import com.econference.evento.aplicacao.porta.entrada.CasoUsoSiteEvento;
 import com.econference.evento.aplicacao.porta.saida.PortaRepositorioEvento;
 import com.econference.evento.aplicacao.porta.saida.PortaRepositorioImagemSite;
+import com.econference.evento.dominio.ConteudoSite;
 import com.econference.evento.dominio.DesignSite;
 import com.econference.evento.dominio.DisponibilidadeEndereco;
 import com.econference.evento.dominio.EnderecoSite;
@@ -78,6 +79,20 @@ public class ServicoSiteEvento implements CasoUsoSiteEvento {
         Evento evento = acessoEvento.exigirOrganizadorComBloqueio(eventoId);
         validarBanner(eventoId, design.getBannerImagemId());
         evento.definirDesign(design);
+        return repositorioEvento.salvar(evento);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ConteudoSite consultarConteudo(UUID eventoId) {
+        return acessoEvento.exigirOrganizador(eventoId).conteudoOuVazio();
+    }
+
+    @Override
+    @Transactional
+    public Evento definirConteudo(UUID eventoId, ConteudoSite conteudo) {
+        Evento evento = acessoEvento.exigirOrganizadorComBloqueio(eventoId);
+        evento.definirConteudo(conteudo);
         return repositorioEvento.salvar(evento);
     }
 

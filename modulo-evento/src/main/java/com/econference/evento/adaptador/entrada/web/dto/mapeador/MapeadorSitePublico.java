@@ -1,5 +1,6 @@
 package com.econference.evento.adaptador.entrada.web.dto.mapeador;
 
+import com.econference.evento.adaptador.entrada.web.dto.mapeador.MapeadorConteudoSite;
 import com.econference.evento.adaptador.entrada.web.dto.mapeador.MapeadorDesignSite;
 import com.econference.evento.adaptador.entrada.web.dto.resposta.SitePublicoResposta;
 import com.econference.evento.adaptador.entrada.web.dto.resposta.SitePublicoResposta.InscricaoResposta;
@@ -18,6 +19,7 @@ public class MapeadorSitePublico {
 
     private final MapeadorEvento mapeadorEvento;
     private final MapeadorDesignSite mapeadorDesign;
+    private final MapeadorConteudoSite mapeadorConteudo;
 
     public SitePublicoResposta paraResposta(SitePublico site) {
         Evento evento = site.evento();
@@ -46,6 +48,7 @@ public class MapeadorSitePublico {
                 site.paginasPublicadas().stream()
                         .map(pagina -> new PaginaMenuResposta(pagina.getEndereco(), pagina.getTitulo(), pagina.getOrdem()))
                         .toList(),
-                mapeadorDesign.paraResposta(evento.getDesign()));
+                mapeadorDesign.paraResposta(evento.getDesign()),
+                mapeadorConteudo.paraResposta(evento.conteudoOuVazio()));
     }
 }

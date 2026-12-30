@@ -1,9 +1,12 @@
 package com.econference.evento.adaptador.entrada.web;
 
+import com.econference.evento.adaptador.entrada.web.dto.mapeador.MapeadorConteudoSite;
 import com.econference.evento.adaptador.entrada.web.dto.mapeador.MapeadorDesignSite;
 import com.econference.evento.adaptador.entrada.web.dto.mapeador.MapeadorEvento;
+import com.econference.evento.adaptador.entrada.web.dto.requisicao.RequisicaoConteudoSite;
 import com.econference.evento.adaptador.entrada.web.dto.requisicao.RequisicaoDesignSite;
 import com.econference.evento.adaptador.entrada.web.dto.requisicao.RequisicaoSiteEvento;
+import com.econference.evento.adaptador.entrada.web.dto.resposta.ConteudoSiteResposta;
 import com.econference.evento.adaptador.entrada.web.dto.resposta.DesignSiteResposta;
 import com.econference.evento.adaptador.entrada.web.dto.resposta.DisponibilidadeEnderecoResposta;
 import com.econference.evento.adaptador.entrada.web.dto.resposta.EventoResposta;
@@ -21,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
 
-/** Endereço e design do site do evento (SPEC-API-11, 12 e 50). */
+/** Endereço, design e conteúdo do site do evento (SPEC-API-11, 12, 50 e 52). */
 @RestController
 @RequestMapping("/api/v1/eventos/{eventoId}/site")
 @RequiredArgsConstructor
@@ -30,6 +33,7 @@ public class ControladorSiteEvento {
     private final CasoUsoSiteEvento siteEvento;
     private final MapeadorEvento mapeador;
     private final MapeadorDesignSite mapeadorDesign;
+    private final MapeadorConteudoSite mapeadorConteudo;
 
     @PutMapping
     public EventoResposta definirEndereco(@PathVariable UUID eventoId,
@@ -47,6 +51,18 @@ public class ControladorSiteEvento {
                                             @RequestBody RequisicaoDesignSite requisicao) {
         return mapeadorDesign.paraResposta(
                 siteEvento.definirDesign(eventoId, mapeadorDesign.paraDominio(requisicao)).getDesign());
+    }
+
+    @GetMapping("/conteudo")
+    public ConteudoSiteResposta consultarConteudo(@PathVariable UUID eventoId) {
+        return mapeadorConteudo.paraResposta(siteEvento.consultarConteudo(eventoId));
+    }
+
+    @PutMapping("/conteudo")
+    public ConteudoSiteResposta definirConteudo(@PathVariable UUID eventoId,
+                                                @RequestBody RequisicaoConteudoSite requisicao) {
+        return mapeadorConteudo.paraResposta(
+                siteEvento.definirConteudo(eventoId, mapeadorConteudo.paraDominio(requisicao)).conteudoOuVazio());
     }
 
     @GetMapping("/endereco/disponibilidade")
