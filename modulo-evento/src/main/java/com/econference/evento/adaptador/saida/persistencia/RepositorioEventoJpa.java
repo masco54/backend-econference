@@ -65,6 +65,9 @@ public interface RepositorioEventoJpa extends JpaRepository<Evento, UUID> {
             + "com.econference.evento.dominio.StatusEvento.ENCERRADO)")
     List<UUID> listarIdsComEnderecoPublicado(@Param("endereco") String endereco);
 
+    @Query("select e.id from Evento e where e.enderecoSite = :endereco order by e.criadoEm desc")
+    List<UUID> listarIdsComEnderecoSite(@Param("endereco") String endereco);
+
     @Modifying
     @Query(value = "insert into evento.enderecos_publicados (endereco, evento_id) values (:endereco, :eventoId)",
             nativeQuery = true)

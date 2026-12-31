@@ -91,6 +91,11 @@ public class AdaptadorRepositorioEvento implements PortaRepositorioEvento {
     }
 
     @Override
+    public List<UUID> listarIdsComEnderecoSite(String endereco) {
+        return repositorioJpa.listarIdsComEnderecoSite(endereco);
+    }
+
+    @Override
     public PaginaEventos listarDoOrganizador(UUID organizadorId, int pagina, int tamanho) {
         Page<Evento> resultado = repositorioJpa.findByOrganizadorId(organizadorId,
                 PageRequest.of(pagina, tamanho, Sort.by(Sort.Direction.DESC, "criadoEm")));

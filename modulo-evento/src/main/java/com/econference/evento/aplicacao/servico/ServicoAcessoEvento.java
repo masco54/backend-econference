@@ -5,10 +5,12 @@ import com.econference.evento.aplicacao.porta.saida.PortaRepositorioEvento;
 import com.econference.evento.dominio.Evento;
 import com.econference.utilitario.contrato.PortaUsuarioAtual;
 import com.econference.utilitario.excecao.AcessoNegadoExcecao;
+import com.econference.utilitario.excecao.AutenticacaoExcecao;
 import com.econference.utilitario.excecao.RecursoNaoEncontradoExcecao;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -60,6 +62,31 @@ public class ServicoAcessoEvento {
             throw new AcessoNegadoExcecao("Ação exclusiva do organizador principal do evento");
         }
         throw naoEncontrado(eventoId);
+    }
+
+    /**
+     * Rascunho do site para o organizador ou convidado ACEITO logado (prévia por slug, SPEC-RF-04).
+     * Visitante anônimo ou sem vínculo recebe vazio, e o chamador responde 404.
+     */
+    public Optional<Evento> buscarDoOrganizadorPorEnderecoSite(String endereco) {
+        Optional<UUID> usuarioId = usuarioAtualOpcional();
+        if (usuarioId.isEmpty()) {
+            return Optional.empty();
+        }
+        return repositorioEvento.listarIdsComEnderecoSite(endereco).stream()
+                .map(repositorioEvento::buscarPorId)
+                .flatMap(Optional::stream)
+                .filter(evento -> ehPrincipal(evento, usuarioId.get())
+                        || repositorioConvite.existeAceitoDoUsuario(evento.getId(), usuarioId.get()))
+                .findFirst();
+    }
+
+    private Optional<UUID> usuarioAtualOpcional() {
+        try {
+            return Optional.of(usuarioAtual.obterUsuarioAtual().id());
+        } catch (AutenticacaoExcecao excecao) {
+            return Optional.empty();
+        }
     }
 
     private Evento buscarEvento(UUID eventoId, boolean bloquear) {

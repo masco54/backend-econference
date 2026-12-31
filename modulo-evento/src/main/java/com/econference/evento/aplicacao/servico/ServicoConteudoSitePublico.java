@@ -31,6 +31,7 @@ public class ServicoConteudoSitePublico implements CasoUsoConteudoSitePublico {
     private final PortaRepositorioNoticia repositorioNoticia;
     private final PortaRepositorioPagina repositorioPagina;
     private final PortaRepositorioModalidade repositorioModalidade;
+    private final ServicoAcessoEvento acessoEvento;
 
     @Override
     @Transactional(readOnly = true)
@@ -70,6 +71,7 @@ public class ServicoConteudoSitePublico implements CasoUsoConteudoSitePublico {
         return repositorioEvento.buscarEventoComEnderecoPublicado(endereco)
                 .flatMap(repositorioEvento::buscarPorId)
                 .filter(candidato -> candidato.getStatus() != StatusEvento.RASCUNHO)
+                .or(() -> acessoEvento.buscarDoOrganizadorPorEnderecoSite(endereco))
                 .orElseThrow(() -> new RecursoNaoEncontradoExcecao("Site", enderecoInformado));
     }
 }

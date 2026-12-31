@@ -42,4 +42,7 @@ public interface PortaRepositorioEvento {
 
     /** Evento PUBLICADO ou ENCERRADO que ocupa o endereço, se houver. */
     Optional<UUID> buscarEventoComEnderecoPublicado(String endereco);
+
+    /** Ids de todos os eventos com o endereço, em qualquer status (mais recentes primeiro). */
+    List<UUID> listarIdsComEnderecoSite(String endereco);
 }

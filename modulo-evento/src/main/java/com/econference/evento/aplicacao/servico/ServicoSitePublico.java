@@ -25,6 +25,7 @@ public class ServicoSitePublico implements CasoUsoSitePublico {
 
     private final PortaRepositorioEvento repositorioEvento;
     private final PortaRepositorioPagina repositorioPagina;
+    private final ServicoAcessoEvento acessoEvento;
     private final Clock relogio;
 
     @Override
@@ -34,6 +35,7 @@ public class ServicoSitePublico implements CasoUsoSitePublico {
         Evento evento = repositorioEvento.buscarEventoComEnderecoPublicado(endereco)
                 .flatMap(repositorioEvento::buscarPorId)
                 .filter(candidato -> candidato.getStatus() != StatusEvento.RASCUNHO)
+                .or(() -> acessoEvento.buscarDoOrganizadorPorEnderecoSite(endereco))
                 .orElseThrow(() -> new RecursoNaoEncontradoExcecao("Site", enderecoInformado));
 
         SituacaoInscricaoSite situacao = SituacaoInscricaoSite.calcular(
